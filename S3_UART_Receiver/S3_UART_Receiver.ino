@@ -29,6 +29,14 @@ static constexpr uint8_t kSignConfirmConfidence = 120;  // 120/255 ≈ 47%
 #define UartFromP4 Serial0
 #define DBG Serial
 
+// The deployed gatekeeper runs standalone (no PC).  USB CDC writes block
+// once the host-less buffer fills, which would stall the uart task and
+// kill the gate — so periodic / per-frame debug lines print only while a
+// host actually has the port open (same HWCDC signal the P4 sketch uses).
+static inline bool host_attached() {
+  return DBG.isConnected();
+}
+
 struct Packet {
   uint8_t msg_type;
   uint16_t frame_id;
@@ -36,6 +44,72 @@ struct Packet {
   uint8_t confidence;
   uint8_t flags;
 };
+
+// ── flags + label_id contract (shared with the P4 sketches) ─────────────
+//   flags byte = [high nibble: verdict] [low nibble: sign_ready]
+//   low  nibble == 0x2  →  sign_ready (legacy value, unchanged)
+//   high nibble == 0x0  →  MATCH (flags 0x02; label_id = matched plate index)
+//   high nibble == 0xE  →  MISMATCH (flags 0xE2; label_id = 0xFE)
+//   high nibble == 0xF  →  NO SIGN / OUT of distribution (flags 0xF2;
+//                          label_id = 0xFF)
+//
+// Byte 5 (label_id) is what lets the S3 know WHICH allowed plate matched:
+// TFLite_Sign sends the matched plate index 0 .. kTargetSignCount-1 on a
+// MATCH, so the gate can name the car instead of only saying "a sign".
+// Older P4 sketches still send a class index with the same flags; this
+// receiver resolves the id through the exported kTargetSignSequences table
+// (copied from the sign export) and falls back to kCategoryLabels for a
+// legacy build.
+//
+// Receivers MUST use these helpers — NEVER trust label_id/confidence when
+// pkt_is_no_sign() returns true, even if confidence is close to 255.  A
+// MISMATCH is deliberately NOT a real sign: it must never trigger ACK_STOP.
+static constexpr uint8_t kFlagsMaskSignReady = 0x0F;
+static constexpr uint8_t kFlagsMaskOodStatus = 0xF0;
+static constexpr uint8_t kFlagsSignReady     = 0x02;
+static constexpr uint8_t kFlagsVerdictMatch  = 0x00;
+static constexpr uint8_t kFlagsVerdictMismatch = 0xE0;
+static constexpr uint8_t kFlagsOodNoSign     = 0xF0;
+static constexpr uint8_t kSignMismatchLabel  = 0xFE;
+static constexpr uint8_t kSignNoSignLabel    = 0xFF;
+
+// Multi-plate exports put the plate index in label_id.  The table is only
+// present when model_settings.h came from a sign export (the S3 folder
+// ships with the same copy as TFLite_Sign/); legacy exports keep the
+// class-index interpretation.
+#ifndef TM_SIGN_MULTI_TARGET_EXPORTED
+#define TM_SIGN_MULTI_TARGET_EXPORTED 0
+#endif
+
+static inline bool label_is_plate_index(uint8_t label_id, bool real_sign) {
+#if TM_SIGN_MULTI_TARGET_EXPORTED
+  return real_sign && label_id < (uint8_t)kTargetSignCount;
+#else
+  (void)label_id; (void)real_sign;
+  return false;
+#endif
+}
+static inline const char* plate_text(uint8_t plate_index) {
+#if TM_SIGN_MULTI_TARGET_EXPORTED
+  if (plate_index < (uint8_t)kTargetSignCount) {
+    return kTargetSignSequences[plate_index];
+  }
+#else
+  (void)plate_index;
+#endif
+  return "?";
+}
+
+static inline bool pkt_is_real_sign(uint8_t flags) {
+  return (flags & kFlagsMaskSignReady) == kFlagsSignReady &&
+         (flags & kFlagsMaskOodStatus) == kFlagsVerdictMatch;
+}
+static inline bool pkt_is_mismatch(uint8_t flags) {
+  return (flags & kFlagsMaskOodStatus) == kFlagsVerdictMismatch;
+}
+static inline bool pkt_is_no_sign(uint8_t flags) {
+  return (flags & kFlagsMaskOodStatus) == kFlagsOodNoSign;
+}
 
 static uint32_t s_bytes_rx = 0;
 static uint32_t s_packets_ok = 0;
@@ -47,6 +121,11 @@ static bool s_uart_started = false;
 static bool s_sign_confirmed = false;
 static uint8_t s_last_sign_label = 0xFF;
 static int s_consecutive_sign_frames = 0;
+// Arming gate: after a completed cycle the sign must LEAVE the view (at
+// least one non-confirmable frame) before the next confirmation can start.
+// Without it, frames that kept flowing because the P4 never stopped on
+// ACK_STOP would immediately re-confirm the same sign — a double trigger.
+static bool s_sign_armed = true;
 
 // After ACK_STOP, S3 "does its tasks" for this many ms before sending RESUME_JUNCTION.
 // Adjust to match your real task duration (e.g. display, logging, actuator control).
@@ -172,16 +251,6 @@ static bool read_packet(Packet *out) {
   return false;
 }
 
-static const char* phase_name_from_flags(uint8_t flags) {
-  if (flags >= 2) {
-    return "sign_ready";
-  }
-  if (flags >= 1) {
-    return "junction_ready";
-  }
-  return "pending";
-}
-
 static void detect_task(void *arg) {
   (void)arg;
   wait_for_p4_connected_blocking();
@@ -198,6 +267,13 @@ static void uart_task(void *arg) {
     s_uart_started = true;
     UartFromP4.begin(kUartBaud, SERIAL_8N1, kUartRxPin, kUartTxPin);
     DBG.printf("UART started rx=%d tx=%d baud=%d\n", kUartRxPin, kUartTxPin, kUartBaud);
+    // Boot-time RESUME: if this S3 rebooted while the P4 was still silenced
+    // by an earlier ACK_STOP (power glitch, relay kick), the P4 would wait
+    // forever and the gate would stay dead until someone resets the P4.
+    // Sending RESUME at boot breaks that deadlock; when the P4 was never
+    // silenced the enable is a harmless no-op (idempotent).
+    send_control_packet(kCtrlResumeJunction);
+    DBG.println("S3: RESUME sent at boot (clears any stale ACK_STOP silence)");
   }
 
   uint32_t last_avail_ms = 0;
@@ -205,138 +281,148 @@ static void uart_task(void *arg) {
     Packet p;
     if (read_packet(&p)) {
       s_packets_ok++;
-      const char *label = "Unknown";
-      if (p.label_id < kCategoryCount) {
-        label = kCategoryLabels[p.label_id];
+      const bool real_sign = pkt_is_real_sign(p.flags);
+      const bool mismatch  = pkt_is_mismatch(p.flags);
+      const bool no_sign   = pkt_is_no_sign(p.flags);
+      // Multi-plate protocol: on a MATCH, label_id is the matched plate
+      // index; MISMATCH/NO SIGN carry 0xFE/0xFF.  label_is_plate_index()
+      // also keeps a legacy class-index packet readable — it only accepts an
+      // id inside the exported plate table.
+      const bool plate_frame = label_is_plate_index(p.label_id, real_sign);
+      const char *label = "No Sign";
+      if (real_sign) {
+        label = plate_frame ? plate_text(p.label_id)
+                            : (p.label_id < kCategoryCount
+                                   ? kCategoryLabels[p.label_id]
+                                   : "MATCH");
+      } else if (mismatch) {
+        label = "NO MATCH";
+      } else if (no_sign) {
+        label = "NO SIGN";
       }
 
-      DBG.print("frame=");
-      DBG.print(p.frame_id);
-      DBG.print(" label=");
-      DBG.print(p.label_id);
-      DBG.print("(");
-      DBG.print(label);
-      DBG.print(")");
-      DBG.print(" conf=");
-      DBG.print(p.confidence);
-      DBG.print(" flags=0x");
-        DBG.print(p.flags, HEX);
-        DBG.print(" phase=");
-        DBG.println(phase_name_from_flags(p.flags));
+      // Per-frame debug lines print ONLY while a host has the port open:
+      // standalone (no PC) the USB CDC write() blocks once its buffer
+      // fills, which would stall this task and kill the gate entirely.
+      if (host_attached()) {
+        DBG.print("frame=");
+        DBG.print(p.frame_id);
+        DBG.print(" label=");
+        if (real_sign) {
+          if (plate_frame) DBG.printf("%d(%s)", (int)p.label_id, label);
+          else             DBG.print((int)p.label_id);
+        } else if (mismatch) {
+          DBG.print("MISMATCH");
+        } else {
+          DBG.print("NO_SIGN");
+        }
+        DBG.print("(");
+        DBG.print(label);
+        DBG.print(")");
+        DBG.print(" conf=");
+        DBG.print(real_sign ? (int)p.confidence : 0);
+        DBG.print(" flags=0x");
+        DBG.print(p.flags, 16);
+        DBG.print(no_sign   ? " [NO SIGN (OOD)]" : "");
+        DBG.print(mismatch  ? " [NO MATCH]"      : "");
+        DBG.print(real_sign ? " [REAL SIGN]"     : "");
+      }
 
       // ── Sign confirmation state machine ──
-      // Only trigger when P4 is in sign_ready phase (flags >= 2) and we
-      // haven't already confirmed a sign this cycle.
-      if (!s_sign_confirmed && p.flags >= 2 && p.confidence >= kSignConfirmConfidence) {
-        // Check if this is a sign class (kClassTypes == 0).
-        if (p.label_id < kCategoryCount && kClassTypes[p.label_id] == 0) {
-          if (p.label_id == s_last_sign_label) {
-            s_consecutive_sign_frames++;
-          } else {
-            s_last_sign_label = p.label_id;
-            s_consecutive_sign_frames = 1;
-          }
+      // Real sign only: OOD-suppressed ("No Sign") frames never count, even
+      // if softmax hallucinated a high-confidence label_id + confidence.
+      // This prevents the old bug of 5 consecutive "END" hallucinations on
+      // an empty desk being mis-interpreted as a confirmed sign.
+      if (!s_sign_confirmed && s_sign_armed && real_sign && p.confidence >= kSignConfirmConfidence) {
+        if (p.label_id == s_last_sign_label) {
+          s_consecutive_sign_frames++;
+        } else {
+          s_last_sign_label = p.label_id;
+          s_consecutive_sign_frames = 1;
+        }
 
-          if (s_consecutive_sign_frames >= kSignConfirmFrames) {
-            s_sign_confirmed = true;
-            DBG.printf("SIGN CONFIRMED: label=%d(%s) conf=%d after %d frames\n",
-                       p.label_id, label, p.confidence, s_consecutive_sign_frames);
+        if (s_consecutive_sign_frames >= kSignConfirmFrames) {
+          s_sign_confirmed = true;
+          DBG.printf("SIGN CONFIRMED: label=%d(%s)%s conf=%d after %d frames [flags=0x%02X]\n",
+                     p.label_id, label, plate_frame ? " [PLATE]" : "",
+                     p.confidence, s_consecutive_sign_frames, p.flags);
 
-            // Step 1: Tell P4 to stop transmitting.
-            // Send up to 3 times; verify P4 actually stopped by watching
-            // for silence on the RX line.  At 921600 baud, adjacent-pin
-            // cross-talk can corrupt control packets, so retry is essential.
-            bool p4_stopped = false;
-            for (int retry = 0; retry < 3 && !p4_stopped; retry++) {
-              if (retry > 0) {
-                DBG.printf("S3: ACK_STOP retry %d/3\n", retry + 1);
-                vTaskDelay(pdMS_TO_TICKS(50));
-              }
-              send_control_packet(kCtrlAckStop);
-
-              // Wait up to 300 ms for P4 to go silent
-              uint32_t wait_start = millis();
-              while (millis() - wait_start < 300) {
-                vTaskDelay(pdMS_TO_TICKS(30));
-                // Drain any in-flight bytes that were already queued
-                while (UartFromP4.available() > 0) {
-                  (void)UartFromP4.read();
-                }
-                vTaskDelay(pdMS_TO_TICKS(50));
-                // After draining + 50ms silence, check if P4 has stopped
-                if (UartFromP4.available() == 0) {
-                  // Another 100ms of silence to be sure
-                  vTaskDelay(pdMS_TO_TICKS(100));
-                  if (UartFromP4.available() == 0) {
-                    p4_stopped = true;
-                    DBG.printf("S3: P4 stopped TX after %lu ms (retry=%d)\n",
-                               (unsigned long)(millis() - wait_start), retry);
-                    break;
-                  }
-                }
-              }
+          // Step 1: Tell P4 to stop transmitting
+          bool p4_stopped = false;
+          for (int retry = 0; retry < 3 && !p4_stopped; retry++) {
+            if (retry > 0) {
+              DBG.printf("S3: ACK_STOP retry %d/3\n", retry + 1);
+              vTaskDelay(pdMS_TO_TICKS(50));
             }
-
-            if (!p4_stopped) {
-              DBG.println("S3: WARNING — P4 did not stop TX after 3 ACK_STOP retries!");
-            }
-
-            // Step 2: Do our "tasks" (simulated delay — replace with real work)
-            DBG.printf("S3: performing tasks (%lu ms)...\n", (unsigned long)kTaskDurationMs);
-            vTaskDelay(pdMS_TO_TICKS(kTaskDurationMs));
-
-            // Step 3: Tell P4 to resume with junction mode.
-            // Send up to 3 times with a short gap; if P4 misses one packet
-            // (noise, RX overrun, etc.) the next will get through.
-            bool p4_resumed = false;
-            for (int retry = 0; retry < 3 && !p4_resumed; retry++) {
-              if (retry > 0) {
-                DBG.printf("S3: RESUME_JUNCTION retry %d/3\n", retry + 1);
+            send_control_packet(kCtrlAckStop);
+            uint32_t wait_start = millis();
+            while (millis() - wait_start < 300) {
+              vTaskDelay(pdMS_TO_TICKS(30));
+              while (UartFromP4.available() > 0) (void)UartFromP4.read();
+              vTaskDelay(pdMS_TO_TICKS(50));
+              if (UartFromP4.available() == 0) {
                 vTaskDelay(pdMS_TO_TICKS(100));
-              }
-              send_control_packet(kCtrlResumeJunction);
-
-              // Wait up to 500 ms for P4 to start sending data again
-              uint32_t wait_start = millis();
-              while (millis() - wait_start < 500) {
-                vTaskDelay(pdMS_TO_TICKS(20));
-                if (UartFromP4.available() > 0) {
-                  p4_resumed = true;
-                  DBG.printf("S3: P4 resumed TX after %lu ms (retry=%d)\n",
+                if (UartFromP4.available() == 0) {
+                  p4_stopped = true;
+                  DBG.printf("S3: P4 stopped TX after %lu ms (retry=%d)\n",
                              (unsigned long)(millis() - wait_start), retry);
                   break;
                 }
               }
             }
-
-            if (!p4_resumed) {
-              DBG.println("S3: WARNING — P4 did not resume TX after 3 retries!");
-            }
-
-            // Reset confirmation state for next cycle
-            s_sign_confirmed = false;
-            s_last_sign_label = 0xFF;
-            s_consecutive_sign_frames = 0;
-            DBG.println("S3: cycle complete, ready for next sign");
           }
-        } else {
-          // Not a sign class — reset consecutive counter
-          s_last_sign_label = 0xFF;
-          s_consecutive_sign_frames = 0;
-        }
-      } else if (p.flags < 2) {
-        // P4 is back in junction mode — reset confirmation for next cycle
-        if (s_sign_confirmed) {
-          // This shouldn't normally happen (P4 should already be stopped),
-          // but handle it gracefully.
+          if (!p4_stopped)
+            DBG.println("S3: WARNING — P4 did not stop TX after 3 ACK_STOP retries!");
+
+          // Step 2: Do our tasks
+          DBG.printf("S3: performing tasks (%lu ms)...\n", (unsigned long)kTaskDurationMs);
+          vTaskDelay(pdMS_TO_TICKS(kTaskDurationMs));
+
+          // Step 3: Tell P4 to resume
+          bool p4_resumed = false;
+          for (int retry = 0; retry < 3 && !p4_resumed; retry++) {
+            if (retry > 0) {
+              DBG.printf("S3: RESUME_JUNCTION retry %d/3\n", retry + 1);
+              vTaskDelay(pdMS_TO_TICKS(100));
+            }
+            send_control_packet(kCtrlResumeJunction);
+            uint32_t wait_start = millis();
+            while (millis() - wait_start < 500) {
+              vTaskDelay(pdMS_TO_TICKS(20));
+              if (UartFromP4.available() > 0) {
+                p4_resumed = true;
+                DBG.printf("S3: P4 resumed TX after %lu ms (retry=%d)\n",
+                           (unsigned long)(millis() - wait_start), retry);
+                break;
+              }
+            }
+          }
+          if (!p4_resumed)
+            DBG.println("S3: WARNING — P4 did not resume TX after 3 retries!");
+
+          // Reset for next cycle.  The sign must LEAVE the view before the
+          // next confirmation may arm — otherwise the frames that kept
+          // flowing (P4 never stopped on ACK_STOP) would double-trigger.
           s_sign_confirmed = false;
           s_last_sign_label = 0xFF;
           s_consecutive_sign_frames = 0;
+          s_sign_armed = false;
+          DBG.println("S3: cycle complete, waiting for sign to leave before re-arming");
         }
+      } else {
+        // No-Sign / MISMATCH frame, confidence too low, or a different label —
+        // reset the counter.  A burst of OOD or mismatch frames MUST reset the
+        // count so we don't accumulate a partial match across scene cuts.
+        s_last_sign_label = 0xFF;
+        s_consecutive_sign_frames = 0;
+        // A non-confirmable frame (no sign / mismatch / low confidence)
+        // means the sign has left or is not readable: re-arm for the next
+        // cycle.
+        s_sign_armed = true;
       }
     } else {
       const uint32_t now = millis();
-      if (now - last_avail_ms >= 1000) {
+      if (host_attached() && now - last_avail_ms >= 1000) {
         last_avail_ms = now;
         DBG.printf("UART rx_avail=%d bytes=%lu ok=%lu bad=%lu\n", UartFromP4.available(),
                    (unsigned long)s_bytes_rx, (unsigned long)s_packets_ok,
@@ -350,9 +436,11 @@ static void uart_task(void *arg) {
 static void heartbeat_task(void *arg) {
   (void)arg;
   for (;;) {
-    DBG.printf("S3 alive connected=%d bytes=%lu ok=%lu bad=%lu\n", (int)s_p4_connected,
-               (unsigned long)s_bytes_rx, (unsigned long)s_packets_ok,
-               (unsigned long)s_packets_bad);
+    if (host_attached()) {
+      DBG.printf("S3 alive connected=%d bytes=%lu ok=%lu bad=%lu\n", (int)s_p4_connected,
+                 (unsigned long)s_bytes_rx, (unsigned long)s_packets_ok,
+                 (unsigned long)s_packets_bad);
+    }
     vTaskDelay(pdMS_TO_TICKS(1000));
   }
 }
