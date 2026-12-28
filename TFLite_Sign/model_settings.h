@@ -39,8 +39,8 @@ constexpr int kCaptureFrameSide = TM_CAPTURE_FRAME_SIDE;
 //   dark_thr = adjusted ? clamp(kDarkThr + 1, 0, 255) : 0
 // so the defaults are a bit-exact no-op.
 #define TM_THRESHOLD_WINDOW_EXPORTED 1
-#define kDarkThr 0
-#define kLumThr 102
+#define kDarkThr 1
+#define kLumThr 93
 
 constexpr int kCategoryCount = 3;
 extern const char* kCategoryLabels[kCategoryCount];
@@ -51,12 +51,12 @@ extern const char* kCategoryLabels[kCategoryCount];
 // left-to-right, 1 = right-to-left (boxes reversed, never mirrored).
 // A class index of -1 means the character has no class in this
 // export, so that slot can never match.
-constexpr char kTargetSignSequence[] = "A12";
+constexpr char kTargetSignSequence[] = "S67";
 constexpr int kTargetSignClassIndices[3] = {0, 1, 2};
 // ── Gatekeeper whitelist (all allowed 3-character plates) ──────
 #define TM_SIGN_MULTI_TARGET_EXPORTED 1
 constexpr int kTargetSignCount = 1;
-constexpr char kTargetSignSequences[kTargetSignCount][4] = { "A12" };
+constexpr char kTargetSignSequences[kTargetSignCount][4] = { "S67" };
 constexpr int kTargetSignClassMatrix[kTargetSignCount][3] = {
     { 0, 1, 2 },
 };
@@ -89,7 +89,7 @@ constexpr float kOodEntropyRatioMax = 0.850000f;
 // sign-search front-end.  Pixels darker than kBgDarkThresh become
 // white (shadow/background); pixels above kBgLumThresh are treated
 // as background.  Values are 0-255 (luma).
-constexpr int kBgDarkThresh = 0;
-constexpr int kBgLumThresh = 102;
+constexpr int kBgDarkThresh = 1;
+constexpr int kBgLumThresh = 93;
 
 #endif  // TFLITE_MODEL_SETTINGS_H_
