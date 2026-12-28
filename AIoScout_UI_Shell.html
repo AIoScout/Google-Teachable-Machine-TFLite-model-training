@@ -16786,5 +16786,238 @@ if (document.readyState === 'loading') {
 })();
 
 </script>
+
+<!-- ======================================================================
+     AIoScout Kids Mode (feat/ui-simplify)
+     A self-contained layer on top of Koil's shell.  Nothing upstream is
+     deleted: advanced UI is only hidden with CSS, navigation goes through
+     the existing buttons, and all hooks are idempotent so re-renders of
+     the original pages cannot break it.
+     ====================================================================== -->
+<style>
+  body.kids .kids-advanced{display:none!important}
+  body.kids .page-tab[data-page="edit"],
+  body.kids .page-tab[data-page="edit"] + .page-arrow{display:none}
+  #kidsModeToggle{position:fixed;left:10px;bottom:8px;z-index:9999;padding:4px 10px;border:1px solid var(--hairline,#999);background:var(--panel,#fff);color:var(--mute,#666);font-family:var(--mono,monospace);font-size:10px;cursor:pointer;border-radius:3px;opacity:.75}
+  #kidsModeToggle:hover{opacity:1}
+  .kids-nav-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--primary,#333);background:var(--canvas,#fff);color:var(--body,#222);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;border-radius:4px}
+  .kids-nav-btn:hover{background:var(--panel,#f2f2f2)}
+  #btnEditNext.kids-wide{width:auto;min-width:150px;padding:0 14px;font-size:12px;font-weight:700;white-space:nowrap}
+  #trainFlash .kids-nav-btn{margin-top:6px;pointer-events:auto}
+  #pageTrain .tr-flash.is-on{pointer-events:auto}
+  @keyframes kidsPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,140,0,.55)}50%{box-shadow:0 0 0 9px rgba(255,140,0,0)}}
+  .kids-pulse{animation:kidsPulse .9s ease-in-out infinite}
+  body.kids #btnTrain{font-size:14px;min-height:40px}
+  body.kids #btnExport{min-height:40px;font-size:14px}
+  body.kids .capture-bar{font-size:14px}
+</style>
+<script>
+(() => {
+  'use strict';
+  const KEY = 'aioscout.kidsMode';
+  const body = document.body;
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const isKids = () => body.classList.contains('kids');
+
+  /* ----- Advanced UI: hidden (never deleted) in kids mode ----- */
+  const advancedSelectors = [
+    '.system-menu-wrap',                 // native-style menu + command palette
+    '#btnToolbarProjectSettings',
+    '#toolbarSourceSwitch',              // webcam / device / local switch
+    '#toolbarWebcamGroup',
+    '#toolbarPortGroup',
+    '.hw-inputsize',                     // input size + RGB/gray
+    '#btnSetting',                       // launcher global settings
+    '.action-labels .action-label:nth-child(3)',
+    '.subhead-filter',                   // class filter box
+    '#collectViewSlot',                  // list / grid toggle
+    '.ed-shortcuts',                     // keyboard shortcut cheat sheet
+    '.tr-params',                        // epochs / batch / lr / recommendation
+    '.tr-confusion-wrap',
+    '.tr-charts',
+    '.tr-console',
+    '#trainTensorShape',
+    '#trainAuditHead',
+    '.hud-bar',                          // preview HUD toggles
+    '.stage-chips',
+    '.export-path',
+    '.export-files'
+  ];
+  advancedSelectors.forEach((sel) => $$(sel).forEach((el) => el.classList.add('kids-advanced')));
+  // Uncertainty / object-size faders are plate- and OCR-specific fine tuning.
+  ['#oodEntropy', '#oodSignMin', '#oodSignMax'].forEach((sel) => {
+    const input = $(sel);
+    const fader = input && input.closest('.pv-fader');
+    if (fader) fader.classList.add('kids-advanced');
+  });
+
+  // The audit note is re-rendered by the original app; keep its kids wording
+  // in sync without touching the render code.
+  const trainBalance = $('#trainBalance');
+  if (trainBalance) {
+    const relabel = () => {
+      if (!isKids()) return;
+      Array.from(trainBalance.querySelectorAll('.tr-audit-note')).forEach((note) => {
+        if (note.textContent.includes('02 EDIT')) {
+          note.textContent = 'Each class needs at least 20 photos · click a row to open its photos';
+        }
+      });
+    };
+    new MutationObserver(relabel).observe(trainBalance, { childList: true, subtree: true });
+    relabel();
+  }
+
+  /* ----- Static label swaps (restored when kids mode is off) ----- */
+  const swaps = [
+    { sel: '.page-tab[data-page="train"] .page-tab-index', orig: '03 TRAIN', kids: '02 TRAIN' },
+    { sel: '.page-tab[data-page="preview"] .page-tab-index', orig: '04 PREVIEW', kids: '03 EXPORT' },
+    { sel: '.tr-left .tr-title', orig: 'Dataset Audit', kids: 'Photos per Class' },
+    { sel: '.tr-right .tr-title', orig: 'Telemetry', kids: 'Training Result' },
+    { sel: '#previewLocked [data-pv-action="train"]', orig: 'Go to 03 Train', kids: 'Go to Train' },
+    { sel: '#previewLocked .pv-locked-box > span:not(.pv-locked-mark)', orig: null, kids: 'Train a model first, then test it here with the camera.' }
+  ];
+  function applyLabels() {
+    swaps.forEach(({ sel, orig, kids }) => {
+      const el = $(sel);
+      if (!el) return;
+      if (orig === null && !el.dataset.kidsOrig) el.dataset.kidsOrig = el.textContent;
+      el.textContent = isKids() ? kids : (orig === null ? el.dataset.kidsOrig : orig);
+    });
+    const next = $('#btnTrainNext');
+    if (next) next.setAttribute('data-tooltip', isKids() ? 'Next: Export →' : 'Next Stage: 04 PREVIEW →');
+    const editNext = $('#btnEditNext');
+    if (editNext) {
+      if (isKids()) {
+        editNext.textContent = 'Next: Train →';
+        editNext.classList.add('kids-wide');
+        editNext.setAttribute('data-tooltip', 'Done editing? Go to Train');
+      } else {
+        editNext.textContent = '→';
+        editNext.classList.remove('kids-wide');
+        editNext.setAttribute('data-tooltip', 'Next Stage: 03 TRAIN →');
+      }
+    }
+  }
+
+  /* ----- Extra navigation buttons (created once) ----- */
+  function navButton(id, label) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = id;
+    btn.className = 'kids-nav-btn';
+    btn.textContent = label;
+    return btn;
+  }
+  function goTo(page) {
+    const tab = $(`.page-tab[data-page="${page}"]`);
+    if (tab) tab.click();
+  }
+  function insertButtons() {
+    const edHead = $('.ed-head');
+    if (edHead && !$('#kidsBackCollect')) {
+      const back = navButton('kidsBackCollect', '← Back to Collect');
+      back.addEventListener('click', () => goTo('collect'));
+      edHead.insertBefore(back, edHead.firstChild);
+    }
+    const selectorRail = $('.selector-top-rail');
+    if (selectorRail && !$('#kidsOpenExisting')) {
+      const open = navButton('kidsOpenExisting', 'Open existing project…');
+      open.style.marginLeft = 'auto';
+      open.addEventListener('click', () => { const btn = $('#btnOpen'); if (btn) btn.click(); });
+      selectorRail.appendChild(open);
+    }
+  }
+
+  /* ----- "Not enough classes" flash gets a direct way back to Collect ----- */
+  const trainFlash = $('#trainFlash');
+  if (trainFlash) {
+    new MutationObserver(() => {
+      if (!isKids() || trainFlash.hidden) return;
+      const text = trainFlash.textContent || '';
+      if (!/two classes|one class|one sample/i.test(text)) return;
+      if ($('#kidsFlashGo')) return;
+      const go = navButton('kidsFlashGo', 'Add photos →');
+      go.style.display = 'block';
+      go.addEventListener('click', () => goTo('collect'));
+      trainFlash.appendChild(go);
+    }).observe(trainFlash, { childList: true, subtree: true, attributes: true });
+  }
+
+  /* ----- After Apply to Class, point at the next step ----- */
+  document.addEventListener('click', (event) => {
+    if (!isKids()) return;
+    const apply = event.target.closest('[data-edit-action="apply-class"]');
+    if (!apply) return;
+    const next = $('#btnEditNext');
+    if (!next) return;
+    next.classList.add('kids-pulse');
+    window.setTimeout(() => next.classList.remove('kids-pulse'), 6000);
+  }, true);
+
+  /* ----- Kids tutorial replaces the generic five-step one ----- */
+  const kidsTutorial = `
+    <div class="tutorial-grid">
+      <div class="tutorial-step"><span class="tutorial-num">01</span><div class="tutorial-copy"><b>Collect</b><span>Make one class for each thing you want the car to know. Hold the capture bar and take at least 20 photos of each thing. Click any photo to crop it or delete mistakes.</span></div></div>
+      <div class="tutorial-step"><span class="tutorial-num">02</span><div class="tutorial-copy"><b>Train</b><span>Press Train Embedded Model and wait for it to finish. The accuracy number tells you how well the model learned.</span></div></div>
+      <div class="tutorial-step"><span class="tutorial-num">03</span><div class="tutorial-copy"><b>Try it &amp; Export</b><span>Show things to the camera and watch the guesses. Wrong a lot? Add more photos and train again. Happy with it? Press Export Model to send it to Block Coding.</span></div></div>
+      <div class="tutorial-step"><span class="tutorial-num">?</span><div class="tutorial-copy"><b>Confidence slider</b><span>In the Export page, Minimum Confidence decides how sure the model must be. Higher means fewer wrong guesses, but more "Unknown" answers.</span></div></div>
+    </div>`;
+  const modalRoot = $('#modalRoot');
+  if (modalRoot) {
+    new MutationObserver(() => {
+      if (!isKids()) return;
+      const grid = modalRoot.querySelector('.tutorial-grid');
+      if (grid && !grid.dataset.kidsVersion) {
+        grid.outerHTML = kidsTutorial;
+        const fresh = modalRoot.querySelector('.tutorial-grid');
+        if (fresh) fresh.dataset.kidsVersion = '1';
+      }
+    }).observe(modalRoot, { childList: true, subtree: true });
+  }
+
+  /* ----- Tooltips that were missing upstream (all modes) ----- */
+  const dark = $('#darkSlider');
+  if (dark) {
+    const fader = dark.closest('.pv-fader');
+    if (fader && !fader.hasAttribute('data-tooltip')) {
+      fader.setAttribute('data-tooltip', '<b>Dark cut-off (0–255)</b>: pixels darker than this become pure black. Raise it to remove shadows and background noise.');
+    }
+  }
+  const lum = $('#lumSlider');
+  if (lum) {
+    const fader = lum.closest('.pv-fader');
+    if (fader && !fader.hasAttribute('data-tooltip')) {
+      fader.setAttribute('data-tooltip', '<b>Light cut-off (50–255)</b>: pixels brighter than this become pure white. Lower it to make the shape stand out from the background.');
+    }
+  }
+  $$('.seg[aria-label="ROI mode"]').forEach((seg) => {
+    if (!seg.hasAttribute('data-tooltip')) {
+      seg.setAttribute('data-tooltip', '<b>Crop Area (ROI — Region of Interest)</b>: the part of the photo the model looks at. Auto finds it for you; Manual lets you drag the box yourself.');
+    }
+  });
+
+  /* ----- Mode toggle (small, for testing both modes) ----- */
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.id = 'kidsModeToggle';
+  function syncToggle() { toggle.textContent = isKids() ? 'Kids mode: ON' : 'Kids mode: OFF'; }
+  toggle.addEventListener('click', () => {
+    body.classList.toggle('kids');
+    try { localStorage.setItem(KEY, isKids() ? '1' : '0'); } catch (error) { /* private mode */ }
+    applyLabels();
+    syncToggle();
+  });
+  document.body.appendChild(toggle);
+
+  /* ----- Init ----- */
+  let stored = '1';
+  try { stored = localStorage.getItem(KEY) || '1'; } catch (error) { /* ignore */ }
+  body.classList.toggle('kids', stored !== '0');
+  applyLabels();
+  insertButtons();
+  syncToggle();
+})();
+</script>
 </body>
 </html>
