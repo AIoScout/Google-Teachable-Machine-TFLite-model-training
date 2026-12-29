@@ -17993,6 +17993,102 @@ html.v2-skin .settings-section-head, html.v2-skin .settings-group-title { margin
 
 html.v2-skin #pageEdit .ed-inspector { background: #ffffff !important; border-radius: 20px !important; padding: 16px 14px !important; }
 html.v2-skin #pageEdit .ed-footer { background: #ffffff !important; }
+
+/* ==========================================================================
+   Round 4: v2 styling for non-kids panels + list spacing + unified sliders
+   ========================================================================== */
+
+/* Edit left class list: breathing room on left, right, and between items */
+html.v2-skin #pageEdit .edit-toc-list { padding: 8px 12px !important; display: flex !important; flex-direction: column !important; gap: 6px !important; }
+html.v2-skin #pageEdit .edit-toc:not(.is-collapsed) .edit-toc-item { width: 100% !important; margin: 0 !important; padding: 11px 12px !important; border-radius: 12px !important; }
+html.v2-skin #pageEdit .edit-toc.is-collapsed .edit-toc-list { padding: 8px 6px !important; }
+
+/* Train balance rows: side & vertical spacing */
+html.v2-skin #pageTrain .tr-left-body { padding: 14px 16px !important; gap: 12px !important; }
+html.v2-skin #pageTrain .tr-audit { padding: 10px !important; gap: 6px !important; background: #fbfbf9 !important; border-radius: 16px !important; }
+html.v2-skin #pageTrain .tr-bal-row { padding: 10px 12px !important; border-radius: 12px !important; gap: 12px !important; margin: 0 !important; }
+html.v2-skin #pageTrain .tr-bal-row:hover { background: #efeef8 !important; }
+html.v2-skin #pageTrain .tr-bal-track { background: #e3e2ec !important; height: 8px !important; border-radius: 999px !important; overflow: hidden !important; }
+html.v2-skin #pageTrain .tr-bal-track i { background: #5b5ba8 !important; border-radius: 999px !important; }
+html.v2-skin #pageTrain .tr-audit-note { padding: 6px 8px !important; font-family: var(--sans) !important; color: #5e5b6d !important; }
+
+/* Train parameters card (non-kids / Advanced) */
+html.v2-skin #pageTrain .tr-params { background: #fbfbf9 !important; border-radius: 18px !important; padding: 16px !important; max-height: none !important; overflow: visible !important; }
+html.v2-skin #pageTrain .tr-param-head { padding-bottom: 10px !important; margin-bottom: 12px !important; border: 0 !important; }
+html.v2-skin #pageTrain .tr-param-title { font-family: var(--sans) !important; font-size: 14px !important; font-weight: 700 !important; color: #1a1c1c !important; text-transform: none !important; letter-spacing: 0 !important; }
+html.v2-skin #pageTrain .tr-param-actions { gap: 8px !important; }
+html.v2-skin #pageTrain .tr-core-grid { gap: 12px !important; }
+html.v2-skin #pageTrain .tr-field label { font-family: var(--sans) !important; font-size: 12px !important; font-weight: 600 !important; color: #1a1c1c !important; text-transform: none !important; letter-spacing: 0 !important; margin-bottom: 6px !important; }
+html.v2-skin #pageTrain .tr-field input, html.v2-skin #pageTrain .tr-field select { background: #efeef8 !important; border-radius: 10px !important; height: 38px !important; padding: 0 10px !important; font-family: var(--sans) !important; font-size: 14px !important; color: #1a1c1c !important; }
+html.v2-skin #pageTrain .tr-adv-btn { background: #efeef8 !important; color: #47478c !important; border-radius: 12px !important; height: 38px !important; margin-top: 12px !important; font-family: var(--sans) !important; font-weight: 600 !important; }
+html.v2-skin #pageTrain .tr-adv-panel, html.v2-skin #pageTrain .tr-adv { background: transparent !important; padding-top: 12px !important; }
+html.v2-skin #pageTrain .tr-reco { background: #efeef8 !important; color: #1a1c1c !important; border-radius: 14px !important; padding: 12px 14px !important; margin-bottom: 12px !important; font-family: var(--sans) !important; font-size: 13px !important; line-height: 1.6 !important; }
+
+/* KPI cards: soft tinted tiles, no 1px grid seams */
+html.v2-skin #pageTrain .tr-kpi-grid { gap: 12px !important; background: transparent !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html.v2-skin #pageTrain .tr-kpi { background: #fbfbf9 !important; border-radius: 16px !important; padding: 14px 16px !important; }
+html.v2-skin #pageTrain .tr-kpi span { font-family: var(--sans) !important; color: #5e5b6d !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; }
+html.v2-skin #pageTrain .tr-kpi b { font-family: var(--sans) !important; color: #5b5ba8 !important; font-weight: 800 !important; font-size: 26px !important; }
+html.v2-skin #pageTrain .tr-kpi small { font-family: var(--sans) !important; color: #5e5b6d !important; font-size: 11px !important; }
+
+/* Confusion matrix: rounded tiles with gaps instead of hairline grid */
+html.v2-skin #pageTrain .tr-confusion-wrap { background: #fbfbf9 !important; border-radius: 18px !important; padding: 14px 16px !important; margin-top: 12px !important; }
+html.v2-skin #pageTrain .tr-conf-head { font-family: var(--sans) !important; color: #1a1c1c !important; font-size: 12px !important; font-weight: 700 !important; margin-bottom: 10px !important; }
+html.v2-skin #pageTrain .tr-conf-head span:last-child { color: #5e5b6d !important; font-weight: 500 !important; font-family: var(--sans) !important; }
+html.v2-skin #pageTrain .tr-confusion { gap: 4px !important; background: transparent !important; padding: 2px !important; border-radius: 10px !important; grid-auto-rows: minmax(30px, auto) !important; }
+html.v2-skin #pageTrain .tr-conf-cell { border-radius: 8px !important; font-family: var(--sans) !important; font-size: 12px !important; min-height: 30px !important; background: #efeef8 !important; color: #1a1c1c !important; }
+html.v2-skin #pageTrain .tr-conf-cell.is-hit { background: #5b5ba8 !important; color: #ffffff !important; font-weight: 700 !important; }
+html.v2-skin #pageTrain .tr-conf-cell.is-miss { background: #efeef8 !important; color: #47478c !important; }
+html.v2-skin #pageTrain .tr-conf-cell.is-danger { background: #d9d8ee !important; color: #1a1c1c !important; font-weight: 700 !important; }
+html.v2-skin #pageTrain .tr-conf-cell:hover { background: #47478c !important; color: #ffffff !important; outline: none !important; }
+html.v2-skin #pageTrain .tr-conf-axis, html.v2-skin #pageTrain .tr-conf-label { font-family: var(--sans) !important; background: transparent !important; color: #5e5b6d !important; font-size: 11px !important; }
+html.v2-skin #pageTrain .tr-conf-readout { font-family: var(--sans) !important; font-size: 11px !important; color: #5e5b6d !important; margin-top: 8px !important; }
+
+/* Charts & console */
+html.v2-skin #pageTrain .tr-charts { gap: 12px !important; margin-top: 12px !important; }
+html.v2-skin #pageTrain .tr-chart { background: #fbfbf9 !important; border-radius: 16px !important; padding: 12px 14px !important; }
+html.v2-skin #pageTrain .tr-chart h4 { font-family: var(--sans) !important; font-size: 12px !important; font-weight: 600 !important; color: #1a1c1c !important; text-transform: none !important; margin: 0 0 6px !important; }
+html.v2-skin .chart-svg .chart-acc { stroke: #5b5ba8 !important; stroke-width: 2.4 !important; }
+html.v2-skin .chart-svg .chart-loss { stroke: #9a99c8 !important; stroke-width: 2.4 !important; }
+html.v2-skin .chart-svg .chart-grid-line, html.v2-skin .chart-svg .chart-axis { stroke: #e3e2ec !important; }
+html.v2-skin #pageTrain .tr-console { background: #efeef8 !important; color: #3f3d4d !important; font-family: var(--sans) !important; font-size: 12px !important; line-height: 1.65 !important; border-radius: 14px !important; padding: 12px 14px !important; margin-top: 12px !important; }
+html.v2-skin .tr-title, html.v2-skin .tr-mono { font-family: var(--sans) !important; }
+html.v2-skin .tr-status-meta, html.v2-skin .tr-train-btn { font-family: var(--sans) !important; }
+
+/* Preview non-kids HUD & source buttons also follow v2 */
+html.v2-skin .hud-toggle { background: #efeef8 !important; color: #47478c !important; border-radius: 10px !important; height: 32px !important; padding: 0 12px !important; font-family: var(--sans) !important; font-size: 12px !important; font-weight: 600 !important; }
+html.v2-skin .hud-toggle.is-active { background: #5b5ba8 !important; color: #ffffff !important; }
+html.v2-skin .pv-source-row { background: #efeef8 !important; border-radius: 10px !important; padding: 3px !important; gap: 2px !important; }
+html.v2-skin .pv-source { background: transparent !important; color: #47478c !important; border-radius: 8px !important; font-family: var(--sans) !important; font-size: 12px !important; }
+html.v2-skin .pv-source.is-active { background: #5b5ba8 !important; color: #ffffff !important; }
+html.v2-skin .stale-banner { background: #efeef8 !important; color: #47478c !important; border-radius: 10px !important; font-family: var(--sans) !important; }
+
+/* Unified horizontal range sliders (Collect / Edit / modals — NOT fader-range) */
+html.v2-skin input[type="range"]:not(.fader-range) { height: 24px !important; background: transparent !important; }
+html.v2-skin input[type="range"]:not(.fader-range)::-webkit-slider-runnable-track { height: 8px !important; background: #d9d8ee !important; border-radius: 999px !important; border: 0 !important; }
+html.v2-skin input[type="range"]:not(.fader-range)::-webkit-slider-thumb { -webkit-appearance: none !important; width: 20px !important; height: 20px !important; margin-top: -6px !important; background: #5b5ba8 !important; border: 3px solid #ffffff !important; border-radius: 50% !important; }
+html.v2-skin input[type="range"]:not(.fader-range):hover::-webkit-slider-thumb { background: #47478c !important; border-color: #ffffff !important; }
+html.v2-skin input[type="range"]:not(.fader-range)::-moz-range-track { height: 8px !important; background: #d9d8ee !important; border-radius: 999px !important; border: 0 !important; }
+html.v2-skin input[type="range"]:not(.fader-range)::-moz-range-thumb { width: 20px !important; height: 20px !important; background: #5b5ba8 !important; border: 3px solid #ffffff !important; border-radius: 50% !important; }
+
+/* Vertical faders on Preview/Export: auto-fit columns so 3 or 6 all align evenly */
+html.v2-skin #pagePreview .pv-fader-bank { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)) !important; gap: 16px !important; align-items: end !important; justify-items: center !important; width: 100% !important; padding: 8px 6px 4px !important; }
+html.v2-skin #pagePreview .pv-fader { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-end !important; gap: 10px !important; width: 100% !important; min-width: 0 !important; }
+html.v2-skin #pagePreview .fader-num { width: 64px !important; height: 32px !important; min-height: 32px !important; text-align: center !important; font-family: var(--sans) !important; font-size: 12px !important; padding: 0 !important; background: #efeef8 !important; border-radius: 10px !important; }
+html.v2-skin #pagePreview .fader-track { width: 10px !important; height: 180px !important; border-radius: 999px !important; background: #e9e7f5 !important; overflow: visible !important; position: relative !important; }
+html.v2-skin #pagePreview .fader-fill { left: 0 !important; right: 0 !important; bottom: 0 !important; background: #5b5ba8 !important; border-radius: 999px !important; }
+html.v2-skin #pagePreview .fader-thumb { width: 20px !important; height: 20px !important; left: 50% !important; right: auto !important; margin-left: -10px !important; transform: translateY(6px) !important; background: #5b5ba8 !important; border: 3px solid #ffffff !important; border-radius: 50% !important; }
+html.v2-skin #pagePreview .fader-label { font-family: var(--sans) !important; font-size: 12px !important; font-weight: 600 !important; color: #3f3d4d !important; text-align: center !important; min-height: 18px !important; line-height: 18px !important; white-space: nowrap !important; }
+body.kids #pagePreview .pv-fader-bank { gap: 16px !important; justify-content: initial !important; }
+
+html.v2-skin #pageTrain .tr-conf-head { text-transform: none !important; letter-spacing: 0 !important; }
+html.v2-skin #pageTrain .tr-conf-headcell, html.v2-skin #pageTrain .tr-conf-rowlabel, html.v2-skin #pageTrain .tr-conf-corner { background: transparent !important; color: #5e5b6d !important; font-family: var(--sans) !important; font-size: 11px !important; min-height: 26px !important; }
+html.v2-skin #btnReturnHome, html.v2-skin #btnStageBack, html.v2-skin #btnSystemMenu { background: #efeef8 !important; border-radius: 12px !important; width: 38px !important; height: 38px !important; color: #47478c !important; }
+
+/* Guard: v2 display overrides must never un-hide kids-advanced items unless opened. */
+html.v2-skin body.kids .kids-advanced:not(.kids-open) { display: none !important; }
+
+html.v2-skin body.kids #workspaceView .kids-advanced:not(.kids-open) { display: none !important; }
 </style>
 
 </body>

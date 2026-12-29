@@ -211,3 +211,12 @@
 - 搜索框图标拼接：`label.global-settings-search` 和 `label.subhead-filter` 统一整块为 `#efeef8` 圆角胶囊（高 40px），内部 icon 和 input 透明背景、8px 间距，不再出现两个底色拼接的输入框。
 - 命令面板（command search）：容器 padding 12px，搜索头部浅紫圆角块，列表用 flex column + 4px gap、每项 min-height 46px + padding 10px 14px + 12px 圆角，去掉 3px 左边条，高亮改浅紫底色；mono 字体统一成 Lil Grotesk。
 - 设置弹窗内部：左侧导航改浅紫圆角面板 + 白色活动项，设置行改成 `#fbfbf9` 圆角块 + 12px 间距；`hr` 分割线隐藏。
+
+### 2026-12-29 v2 第四轮：非 Kids 面板、列表间距与滑杆统一
+
+- 非 Kids / Advanced 面板补 v2：Training Parameters 卡片（输入框浅紫胶囊、label 非大写 Lil Grotesk、Advanced Parameters 软按钮、Recommendation 浅紫卡）、KPI 四块独立浅底圆角 tile（数字紫色 800 粗体）、混淆矩阵从 1px 网格改为 4px 间距的圆角色块（对角命中实心紫白字，非命中浅紫，错误中紫，标题句首大写，轴标签去底色块）、Accuracy/Loss 曲线卡片（紫/淡紫线，浅紫网格）、console 改浅紫底非 mono 文字块、Preview 非 Kids HUD 和 source 切换改胶囊。
+- Edit 左侧类别列表：`edit-toc-list` 加 `padding: 8px 12px` 和纵向 `gap: 6px`，每行 `padding: 11px 12px` + 12px 圆角（实测左右各 12px、行间距 6px）。
+- Train 类别行：`tr-bal-row` padding 改 `10px 12px`、`tr-audit` padding 10px + gap 6px + 浅底圆角（实测行左右各 10px、行间距 6px）。
+- 横向 range（除 `.fader-range` 外）统一：8px 浅紫轨道 + 20px 紫色圆钮带 3px 白内环，hover 深紫；`.fader-range` 排除以免破坏竖向滑杆的旋转透明拖拽层。
+- 竖向 fader：bank 改 `auto-fit` 列网格（3 根或 6 根都均匀铺满整行），细圆轨道 10px + 紫色 fill + 20px 紫色圆钮（用 `translateY(6px)` 补偿上游 JS 硬编码的 `bottom: calc(x% - 4px)`）。
+- 修复 CSS 优先级坑：ID 选择器（如 `html.v2-skin #pagePreview .pv-fader { display:flex !important }`）会压过无 ID 的 `body.kids .kids-advanced { display:none !important }`，导致 Kids 模式额外 fader 被显示。补 `html.v2-skin body.kids #workspaceView .kids-advanced:not(.kids-open) { display: none !important }`（ID 权重高于单 ID 规则），实测 Kids 显示 3 根、展开 Advanced 显示 6 根、收起回 3 根。
