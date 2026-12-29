@@ -126,3 +126,13 @@
 已用无窗口 RecordController + headless Chrome 验证：Launcher → 新建 image 项目 → Collect/Edit/Train/Export 各页渲染正常，console/page errors = 0，模式切换恢复正确。
 
 未做：真实样本的采集→处理→训练→导出全流程（需要样本图片和训练时间），真实 pywebview 窗口复测，以及阶段 2 的 bug 修复。
+
+### 2026-12-29 阶段 1 第二版（按用户反馈调整）
+
+- 隐藏的设置改为可折叠：顶部工具栏、Collect、Edit、Train、Export 各有一个 Advanced ▾ 折叠按钮，展开即恢复该页的高级控件，收起回到儿童版。实现为 `.kids-open` + 记录每个元素原始 display 的 `--kids-display`，动态渲染的区域（如 Edit 的 `.inspector-roi`）用 body class 控制。
+- Train 页再减：KPI 只留 Validation Accuracy，loss / model size / latency 收进 Advanced；单栏 KPI 布局。
+- Edit 页再减：Pixel & ROI Readout、X1/Y1/X2/Y2 坐标、class filter pills 收进 Advanced。
+- 全页字体和间距放大：阶段 tab 15px、面板标题 15px、KPI 数字 26px、正文/按钮 12–14px、主要按钮加高。注意 Koil 很多样式是 `#pageTrain ...` 这类 id 作用域，覆盖时必须带同样的 id 前缀，否则会被比下去。
+- 踩坑：Koil 的 `edMountEditPage()` 会 clone 整个 #pageEdit 替换（`AIoScout_UI_Shell.html:15453` 附近），train patch 的 `bindOnce()` 也 clone 按钮，直接 addEventListener 的监听会丢。儿童层所有按钮统一走 document 级事件委托（`delegated` Map）。
+- 验证：headless Chrome 全流程重跑，各折叠展开/收起、Back to Collect、模式切换均正常，console 零报错。
+- 测试目录从 /tmp 挪到 `$TMPDIR/aioscout-kids-test`（/tmp 被系统清过一次）。
