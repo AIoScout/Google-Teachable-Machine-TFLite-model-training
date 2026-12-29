@@ -202,3 +202,12 @@
 - segmented（Auto/Manual ROI、Raw/Processed）改浅紫轨道 + 紫色活动胶囊；badge/tag 去边框改浅紫胶囊；左侧 3px 色条列表项改圆角底色块；滑杆 thumb/fill 从橙色改紫。
 - 间距统一：Launcher 左右面板 28px 外边距 / 20px 卡片间距，Collect 20px 边距 + 20px 卡片间距 + 卡片内 20px padding；左侧导航改独立白色卡片。
 - 修掉 Edit 底部 `Apply to Class` 被挤成 "to" 两字的小条问题（flex min-width + wrap 调整），左下角调试开关避开底部文字。
+
+### 2026-12-29 v2 间距与结构第三轮修复
+
+- 首页 Recent Projects：卡片标题栏原来用 lav2 底色，和页面背景融为一体，现在整张卡（含标题）统一纯白，与浅紫页面底自然分层。
+- 首页顶部多余的 NEW / OPEN 标签行（`.action-labels`）在 v2 下隐藏；左上关闭 × 改成对齐的白色圆角图标按钮。
+- Edit 三栏间距：栏间距实际由 `.ed-workbench`（中间主区 + 右侧 `.ed-inspector`）控制，之前只给 `.ed-layout` 设了 gap，导致中间和右侧贴合。现在 `.ed-layout` 和 `.ed-workbench` 都设 16px gap，三栏统一为白色圆角卡片（实测间距 16px）。
+- 搜索框图标拼接：`label.global-settings-search` 和 `label.subhead-filter` 统一整块为 `#efeef8` 圆角胶囊（高 40px），内部 icon 和 input 透明背景、8px 间距，不再出现两个底色拼接的输入框。
+- 命令面板（command search）：容器 padding 12px，搜索头部浅紫圆角块，列表用 flex column + 4px gap、每项 min-height 46px + padding 10px 14px + 12px 圆角，去掉 3px 左边条，高亮改浅紫底色；mono 字体统一成 Lil Grotesk。
+- 设置弹窗内部：左侧导航改浅紫圆角面板 + 白色活动项，设置行改成 `#fbfbf9` 圆角块 + 12px 间距；`hr` 分割线隐藏。

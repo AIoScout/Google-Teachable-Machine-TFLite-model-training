@@ -17916,6 +17916,83 @@ html.v2-skin .edit-toc-foot { margin-bottom: 20px !important; }
 html.v2-skin #pageEdit .ed-footer { flex-wrap: wrap !important; justify-content: flex-end !important; }
 html.v2-skin #pageEdit .ed-footer [data-edit-action="apply-class"] { flex: 1 1 110px !important; min-width: 110px !important; font-size: 12px !important; }
 html.v2-skin #pageEdit #btnEditNext.kids-wide { flex: 1 1 120px !important; min-width: 120px !important; width: auto !important; font-size: 12px !important; margin-left: 0 !important; }
+
+/* --- Round 3 fixes: seamless cards, no redundant labels, clean search & lists --- */
+/* Landing: drop the redundant NEW / OPEN caption strip above the cards */
+html.v2-skin .launcher .action-labels { display: none !important; }
+html.v2-skin .launcher-left .rail-1 { height: 34px !important; display: flex !important; align-items: center !important; }
+html.v2-skin #btnCloseWindow { background: #ffffff !important; width: 34px !important; height: 34px !important; border-radius: 10px !important; }
+
+/* Recent Projects: one solid white card, header never matches page bg */
+html.v2-skin .recent-box { background: #ffffff !important; border-radius: 24px !important; overflow: hidden !important; }
+html.v2-skin .recent-header { background: #ffffff !important; padding: 22px 24px 10px !important; }
+html.v2-skin .recent-list { background: #ffffff !important; }
+html.v2-skin .recent-cols-head { background: #ffffff !important; color: #5e5b6d !important; padding: 4px 24px 8px !important; }
+html.v2-skin .recent-row { margin: 2px 12px !important; }
+html.v2-skin .recent-rows { background: transparent !important; }
+
+/* Edit workbench: center grid and right inspector get a real gap */
+html.v2-skin #pageEdit .ed-workbench { gap: 16px !important; background: transparent !important; }
+html.v2-skin #pageEdit .ed-layout { grid-template-columns: 230px minmax(0, 1fr) !important; }
+
+/* Search bars: icon and input live inside ONE tinted pill with spacing */
+html.v2-skin label.global-settings-search,
+html.v2-skin .subhead-filter {
+  background: #efeef8 !important;
+  border-radius: 12px !important;
+  height: 40px !important;
+  padding: 0 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html.v2-skin .global-settings-search input,
+html.v2-skin .subhead-filter input {
+  background: transparent !important;
+  height: 36px !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+}
+html.v2-skin .global-settings-search .search-icon {
+  background: transparent !important;
+  color: #5e5b6d !important;
+  width: 18px !important;
+  flex: 0 0 18px !important;
+}
+html.v2-skin .edit-toc-search-row { gap: 8px !important; padding: 4px 0 12px !important; }
+html.v2-skin #pageEdit .edit-search { background: #efeef8 !important; height: 38px !important; border-radius: 12px !important; padding: 0 12px !important; }
+html.v2-skin .edit-toc-toggle { background: #efeef8 !important; border-radius: 10px !important; width: 38px !important; height: 38px !important; color: #47478c !important; }
+
+/* Command palette (command search list) */
+html.v2-skin .cmdk { background: #ffffff !important; border-radius: 24px !important; padding: 12px !important; gap: 10px !important; max-height: min(72vh, 640px) !important; }
+html.v2-skin .cmdk-head { background: #efeef8 !important; border-radius: 14px !important; padding: 8px 10px 8px 14px !important; height: auto !important; flex: 0 0 auto !important; gap: 10px !important; }
+html.v2-skin .cmdk-mark { color: #5b5ba8 !important; font-size: 15px !important; }
+html.v2-skin .cmdk-input { background: transparent !important; height: 32px !important; font-size: 14px !important; }
+html.v2-skin .cmdk-close { background: transparent !important; border-radius: 8px !important; width: 30px !important; height: 30px !important; color: #5e5b6d !important; }
+html.v2-skin .cmdk-close:hover { background: #d9d8ee !important; color: #1a1c1c !important; }
+html.v2-skin .cmdk-list { display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 6px 2px !important; }
+html.v2-skin .cmdk-item { min-height: 46px !important; padding: 10px 14px !important; border-radius: 12px !important; grid-template-columns: 76px minmax(0, 1fr) auto !important; gap: 12px !important; background: transparent !important; }
+html.v2-skin .cmdk-item:hover, html.v2-skin .cmdk-item.is-active { background: #efeef8 !important; }
+html.v2-skin .cmdk-menu { font-family: var(--sans) !important; text-transform: none !important; color: #5b5ba8 !important; font-size: 12px !important; font-weight: 600 !important; }
+html.v2-skin .cmdk-label { font-family: var(--sans) !important; font-size: 13px !important; }
+html.v2-skin .cmdk-kbd { font-family: var(--sans) !important; color: #5e5b6d !important; }
+html.v2-skin .cmdk-foot { padding: 8px 12px 2px !important; font-family: var(--sans) !important; font-size: 11px !important; }
+
+/* Settings dialog rows & TOC: spaced soft cards */
+html.v2-skin .settings-body, html.v2-skin .global-settings-body { background: #ffffff !important; gap: 12px !important; }
+html.v2-skin .settings-toc { background: #efeef8 !important; border-radius: 18px !important; padding: 14px 10px !important; margin: 16px 0 16px 16px !important; display: flex !important; flex-direction: column !important; gap: 4px !important; }
+html.v2-skin .settings-toc-item { border-radius: 12px !important; padding: 10px 12px !important; min-height: 38px !important; background: transparent !important; font-family: var(--sans) !important; color: #47478c !important; }
+html.v2-skin .settings-toc-item.is-active { background: #ffffff !important; color: #5b5ba8 !important; font-weight: 700 !important; }
+html.v2-skin .settings-row { background: #fbfbf9 !important; border-radius: 16px !important; padding: 16px 18px !important; margin-bottom: 12px !important; gap: 16px !important; min-height: 0 !important; }
+html.v2-skin .settings-row-copy b { font-family: var(--sans) !important; font-size: 14px !important; color: #1a1c1c !important; }
+html.v2-skin .settings-row-copy span { font-family: var(--sans) !important; font-size: 12px !important; line-height: 1.6 !important; color: #5e5b6d !important; }
+html.v2-skin .settings-select { background: #efeef8 !important; border-radius: 10px !important; min-height: 38px !important; padding: 0 12px !important; }
+
+html.v2-skin hr { display: none !important; height: 0 !important; background: transparent !important; margin: 8px 0 !important; }
+html.v2-skin .settings-section-head, html.v2-skin .settings-group-title { margin-top: 20px !important; padding-top: 0 !important; }
+
+html.v2-skin #pageEdit .ed-inspector { background: #ffffff !important; border-radius: 20px !important; padding: 16px 14px !important; }
+html.v2-skin #pageEdit .ed-footer { background: #ffffff !important; }
 </style>
 
 </body>
