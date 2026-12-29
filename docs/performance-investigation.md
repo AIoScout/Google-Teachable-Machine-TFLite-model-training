@@ -31,7 +31,6 @@
 | `PyObjCTest` | 15MB | pyobjc 自测代码，排除 |
 | `clang`（libclang） | 81MB | 待验证运行时是否需要，大概率可排除，需打包后实测训练+预览 |
 | Streamlit 全家桶（pyarrow 128 + pandas 50 + streamlit 34 + pydeck 23 + altair 等） | 约 250–300MB | 新 UI 已经是默认，Streamlit 只剩 `--legacy-ui` 回退。决定退役后这块全省，`streamlit_drawable_canvas` 也一起走 |
-| `TFLiteTrainingConsole` | 40MB | 调试用 console 副本，发布可只保留一个 exe |
 | `cv2` | 121MB | 摄像头必需，保留 |
 | `libtensorflow_cc.2.dylib` | 672MB | Keras 训练必需，不能删。UPX 在 mac 上已禁用（会坏 dylib），`strip` 有签名风险，不建议动 |
 
@@ -63,3 +62,20 @@
 3. 决定 Streamlit 退役时间：等儿童模式 UI 验收后，把 `--legacy-ui` 降级为开发专用，发布包不再打 Streamlit。
 4. 删除 shell 旧模拟训练代码（单独提交，便于回滚）。
 5. 每次打包后记录 DMG 体积，量化收益。
+
+## 四、第一轮实施结果（2026-12-29）
+
+分支布局：AItraining `perf/packaging-cleanup`（基于 `a09f3d3`）、aioscout-desktop `perf/packaging-cleanup`（基于 `main`），superproject 不动分支，只更新文档和指针。
+
+已提交：
+- AItraining `e9b3bda` `perf(packaging): exclude tensorflow headers from bundle`
+- aioscout-desktop `7cc4084` `perf(packaging): prune stray backups and platform junk from sidecars`
+
+实测收益：
+- training sidecar：1.6GB → 1.3GB（`tensorflow/include` 270MB 已排除）
+- mixly sidecar：583MB → 298MB（备份库、docs/tests、ide-debug、Windows exe 已排除）
+- 合计省约 555MB，打包后真实训练 smoke（建项目 → 导入 48 张样本 → 训练 → 完成）通过，退出干净。
+
+修正调查时的误判：`clang` 和 `PyObjCTest` 只在开发 venv 里，本来就不进 PyInstaller 产物，不用处理。`templates/`（35MB）是 workshop 示例项目，是有意打包的，保留。`TFLiteTrainingConsole` 暂时保留，方便排查打包问题。
+
+待办：Streamlit 退役（约 250–300MB）、shell 旧模拟训练代码删除、DMG 整包体积复测。
