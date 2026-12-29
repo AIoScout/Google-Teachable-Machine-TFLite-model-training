@@ -16534,6 +16534,15 @@ if (document.readyState === 'loading') {
       if (!sid) return;
       const st = await bjson(`/train/status?session=${encodeURIComponent(sid)}`);
       if (!st || st.ok !== '1') return;
+      // While /train/start is still in flight, a previous run's terminal
+      // state must not be mistaken for this run's result.
+      if (patch.submitting && st.running !== '1') return;
+      // Resync a UI that missed a transition (slow POST, cancel race, page
+      // switch): the backend is the source of truth for "running".
+      if (st.running === '1' && !patch.running) {
+        patch.running = true;
+        renderStatus();
+      }
       patch.progress = (Number(st.progress) || 0) * 100;
       patch.cancelling = st.cancelling === '1';
       const history = Array.isArray(st.history) ? st.history : [];
@@ -16549,6 +16558,13 @@ if (document.readyState === 'loading') {
         if (st.cancelled === '1') finishCancelled(st);
         else if (st.error) failRun(st.error);
         else if (st.done === '1') finishRun(st);
+        else if (patch.running) {
+          // Backend is idle but the UI still thinks a run is active (the
+          // start/cancel response was missed): release the Train button.
+          patch.running = false;
+          patch.cancelling = false;
+          renderStatus();
+        }
       }
     } finally {
       patch.pollPending = false;
@@ -16635,7 +16651,13 @@ if (document.readyState === 'loading') {
     renderMatrix();
     const consoleEl = $('#trainConsole');
     if (consoleEl) { consoleEl.textContent = patch.console.join('\n'); consoleEl.scrollTop = consoleEl.scrollHeight; }
+    // Poll BEFORE awaiting /train/start: if the POST is slow (heavy first
+    // import on the backend), the run may already be progressing — the UI
+    // must not sit on "Submitting…" with no feedback until it returns.
+    patch.submitting = true;
+    startPolling();
     const res = await bjson('/train/start', { session: sid, cfg: buildTrainCfg() });
+    patch.submitting = false;
     if (!res || res.ok !== '1') {
       failRun((res && res.error) || 'Training could not start.');
       return;
@@ -16732,7 +16754,10 @@ if (document.readyState === 'loading') {
       flash((res && res.error) || 'Cancel request failed.');
       return;
     }
-    if (res.cancelling === '0' && res.running !== '1') pollStatus();
+    // Always resync after a cancel request: the run may have finished while
+    // the cancel was in flight, and waiting for cancelling=0 hid exactly
+    // that case.
+    pollStatus();
   }
 
   function init() {
@@ -16753,8 +16778,11 @@ if (document.readyState === 'loading') {
         // handlers; re-rendering from here would clobber fetched HTML.
         if (mutations.length && mutations.every((mutation) => insideReco(mutation.target))) return;
         if (wasHidden && !root.hidden) {
-          if (patch && patch.running) startPolling();
-          else if (!patch || !patch.hydrated) hydrateStatus();
+          // Always resync on return, not only when we think a run is active:
+          // a missed finish/cancel transition otherwise leaves "no model yet"
+          // or a stale progress bar on screen forever.
+          startPolling();
+          if (!patch.hydrated) hydrateStatus();
         }
         if (!wasHidden && root.hidden) stopPolling();
         wasHidden = root.hidden;

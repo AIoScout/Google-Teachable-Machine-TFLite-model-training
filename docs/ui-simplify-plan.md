@@ -137,6 +137,18 @@
 - 验证：headless Chrome 全流程重跑，各折叠展开/收起、Back to Collect、模式切换均正常，console 零报错。
 - 测试目录从 /tmp 挪到 `$TMPDIR/aioscout-kids-test`（/tmp 被系统清过一次）。
 
+### 2026-12-29 阶段 2 第一轮：训练状态链加固 + 启动最大化
+
+复现结论：本机真实训练（2 类 × 24 张 160px 图片，80 epochs）后端只需 3-4 秒，用户日志里的几次训练也都是 3-4 秒（`logs/aioscout.log` 的 TRAIN TIMING）。所以"长时间没反应"不是训练慢，而是前端状态链在特定时序下不刷新。本机基础训练、页面切换、cancel → retrain 路径都未能复现卡死，因此对整条链做了防御性修复，等用户在真实场景复验：
+
+- `startRun`：`/train/start` POST 发出前先 `startPolling()`，不再等 POST 返回才开始刷新；新增 `patch.submitting` 标记，提交期间忽略上一轮运行的终态，避免把旧结果当新结果。
+- `pollStatus`：后端 running=1 而前端 running=false 时自动 resync；后端空闲而前端还以为在跑时释放 Train 按钮，不再卡 "Stop / Cancel Run"。
+- 训练页重新可见时（MutationObserver）无条件 `startPolling()` 重新同步，不再只在 `patch.running` 时恢复。
+- `stopRun`：cancel 响应后总是 `pollStatus()`，不再只在 cancelling=0 时刷新，覆盖"取消的同时训练刚好完成"。
+- 回归验证：retrain、cancel 后立即 retrain、页面切换，进度与 Preview 状态均正确。
+
+窗口：`desktop_launcher.py` 的 `_on_loaded` 增加 `window.maximize()`，启动即占满桌面（原来 Launcher 固定 1040×680）。进入项目走原生全屏的逻辑不变，回首页仍恢复紧凑窗口。真实 pywebview 窗口启动、退出正常；最大化的视觉效果因无屏幕录制权限未亲眼确认，等用户看。改动在 submodule 新分支 `feat/ui-simplify`（`b4e9744`，基于 `a09f3d3`）。
+
 ### 2026-12-29 阶段 1 第三版（按用户反馈调整）
 
 - Edit 的 ROI XY 坐标（`.inspector-roi`）在儿童模式彻底隐藏，Advanced 也不恢复；Auto/Manual 切换和照片上的拖拽标定框保留。
