@@ -17183,19 +17183,35 @@ if (document.readyState === 'loading') {
     }).observe(modalRoot, { childList: true, subtree: true });
   }
 
+  /* ----- Dark/Light only affects the thresholded full-frame view.
+     The default ROI crop view is plain grayscale, so a kid dragging these
+     faders would see nothing happen.  Switch the preview to the full-frame
+     threshold view automatically while they adjust. ----- */
+  function kidsThresholdView() {
+    if (!isKids()) return;
+    const roiBtn = $('[data-hud="roi"]');
+    const origBtn = $('[data-hud="orig"]');
+    if (origBtn && origBtn.getAttribute('aria-pressed') === 'true') origBtn.click();
+    if (roiBtn && roiBtn.getAttribute('aria-pressed') === 'true') roiBtn.click();
+  }
+  ['#darkSlider', '#darkNum', '#lumSlider', '#lumNum'].forEach((sel) => {
+    const el = $(sel);
+    if (el) el.addEventListener('input', kidsThresholdView);
+  });
+
   /* ----- Tooltips that were missing upstream (all modes) ----- */
   const dark = $('#darkSlider');
   if (dark) {
     const fader = dark.closest('.pv-fader');
-    if (fader && !fader.hasAttribute('data-tooltip')) {
-      fader.setAttribute('data-tooltip', '<b>Dark cut-off (0–255)</b>: pixels darker than this become pure black. Raise it to remove shadows and background noise.');
+    if (fader) {
+      fader.setAttribute('data-tooltip', '<b>Dark cut-off (0–255)</b>: pixels darker than this become pure black. Raise it to remove shadows and background noise. The preview switches to the full threshold view while you adjust.');
     }
   }
   const lum = $('#lumSlider');
   if (lum) {
     const fader = lum.closest('.pv-fader');
-    if (fader && !fader.hasAttribute('data-tooltip')) {
-      fader.setAttribute('data-tooltip', '<b>Light cut-off (50–255)</b>: pixels brighter than this become pure white. Lower it to make the shape stand out from the background.');
+    if (fader) {
+      fader.setAttribute('data-tooltip', '<b>Light cut-off (50–255)</b>: pixels brighter than this become pure white. Lower it to make the shape stand out from the background. The preview switches to the full threshold view while you adjust.');
     }
   }
   $$('.seg[aria-label="ROI mode"]').forEach((seg) => {

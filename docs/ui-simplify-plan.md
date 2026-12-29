@@ -144,3 +144,9 @@
 - "Add / retake photos" 按钮放到 Photos per Class 列表正下方，操作靠近内容。
 - Collect 的摄像头预览区 `flex:1` 撑高，capture bar 加高到 48px；Export 的 filters 和 export 按钮收拢排列，fader 加高到 150px。
 - 验证：headless Chrome 重跑（含模拟 trained 状态的渲染），唯一报错是 headless 环境没有摄像头导致的 `/live/mjpeg` 404，与改动无关。
+
+### 2026-12-29 Dark/Light 自动切换阈值视图
+
+问题：Preview 默认 ROI 视图是灰度裁剪图，dark/light 调了画面不变。后端 `_preview_stage_image_b64`（`record_controller.py:2055` 附近）证实：`view_roi=1` 返回 `processed_image_b64`（裁剪灰度图），`view_roi=0` 才返回全帧阈值处理图。
+
+处理：儿童模式下，dark/light 滑杆或数字框的 input 事件自动把 ROI HUD 切到全帧阈值视图（`[data-hud="roi"]` 点成 off，同时确保 Original Color 为 off）。只在 ROI 开着的时候切一次，不会来回跳。Dark/Light 的 hover 说明里也写明了会自动切换。验证：headless Chrome 里 dispatch input，ROI `aria-pressed` 从 true 变 false 且只切换一次。真实摄像头下的画面效果待真实模型复测。
