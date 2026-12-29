@@ -16845,6 +16845,11 @@ if (document.readyState === 'loading') {
   .kids-disclosure{display:none;margin:6px 0;font-size:12px;font-weight:500;opacity:.85;min-width:104px;justify-content:center;white-space:nowrap;flex:0 0 auto}
   body.kids .kids-disclosure{display:inline-flex}
   body.kids.kids-adv-toolbar .hw-toolbar{flex:0 0 auto;flex-wrap:wrap;row-gap:8px;height:auto;min-height:56px;padding-top:6px;padding-bottom:6px}
+  /* Expanded toolbar controls live in their own second row; the Advanced
+     button never moves, so collapsing needs no mouse travel. */
+  #kidsToolbarRow{display:none;flex:0 0 100%;order:99;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--hairline,#ccc)}
+  #kidsAdvCollect{margin-left:auto}
+  #kidsAdvTrain{margin:0 0 0 auto}
   body.kids #pageTrain .tr-kpi-grid{grid-template-columns:1fr}
   body.kids.kids-adv-train #pageTrain .tr-kpi-grid{grid-template-columns:repeat(2,1fr)}
   /* Edit: XY coordinates are never shown in kids mode; the draggable crop
@@ -17077,26 +17082,53 @@ if (document.readyState === 'loading') {
   });
 
   /* ----- Collapsible advanced sections (hidden settings stay reachable) ----- */
-  function addDisclosure({ id, label, container, before, selectors, bodyClass }) {
+  function addDisclosure({ id, label, container, before, selectors, bodyClass, movableSelectors, row }) {
     const host = $(container);
     if (!host || document.getElementById(id)) return;
     const btn = navButton(id, `${label} ▾`);
     btn.classList.add('kids-disclosure');
     btn.setAttribute('aria-expanded', 'false');
+    // Elements that would otherwise push the button away when revealed are
+    // moved below it instead (and restored on collapse).
+    const movable = (movableSelectors || []).flatMap((sel) => $$(sel)).map((el) => ({
+      el, parent: el.parentNode, next: el.nextSibling
+    }));
     delegated.set(id, (btn) => {
       const open = btn.getAttribute('aria-expanded') !== 'true';
       btn.setAttribute('aria-expanded', String(open));
       btn.textContent = `${label} ${open ? '▴' : '▾'}`;
       selectors.forEach((sel) => $$(sel).forEach((el) => el.classList.toggle('kids-open', open)));
       if (bodyClass) body.classList.toggle(bodyClass, open);
+      if (open) {
+        let ref = btn;
+        movable.forEach(({ el }) => {
+          if (row) row.appendChild(el);
+          else { ref.parentNode.insertBefore(el, ref.nextSibling); ref = el; }
+        });
+        if (row) row.style.display = 'flex';
+      } else {
+        // Restore in reverse order: each element's original nextSibling is
+        // already back in place by the time it is reinserted.
+        movable.slice().reverse().forEach(({ el, parent, next }) => parent.insertBefore(el, next));
+        if (row) row.style.display = 'none';
+      }
     });
     const anchor = before ? host.querySelector(before) : null;
     host.insertBefore(btn, anchor);
   }
   function insertDisclosures() {
+    const toolbar = $('.hw-toolbar');
+    let toolbarRow = null;
+    if (toolbar) {
+      toolbarRow = document.createElement('div');
+      toolbarRow.id = 'kidsToolbarRow';
+      toolbar.appendChild(toolbarRow);
+    }
     addDisclosure({
       id: 'kidsAdvToolbar', label: 'Advanced', container: '.hw-toolbar',
       selectors: ['#toolbarSourceSwitch', '#toolbarWebcamGroup', '#toolbarPortGroup', '.hw-inputsize', '#btnToolbarProjectSettings'],
+      movableSelectors: ['#toolbarSourceSwitch', '#toolbarWebcamGroup', '#toolbarPortGroup', '.hw-inputsize', '#btnToolbarProjectSettings'],
+      row: toolbarRow,
       bodyClass: 'kids-adv-toolbar'
     });
     addDisclosure({
@@ -17104,13 +17136,14 @@ if (document.readyState === 'loading') {
       selectors: ['.subhead-filter', '#collectViewSlot']
     });
     addDisclosure({
-      id: 'kidsAdvTrain', label: 'Advanced', container: '.tr-left-body', before: '.tr-run',
+      id: 'kidsAdvTrain', label: 'Advanced', container: '.tr-left .tr-head',
       selectors: ['.tr-params', '.tr-confusion-wrap', '.tr-charts', '.tr-console', '#trainTensorShape', '#trainAuditHead', '.tr-kpi-grid'],
       bodyClass: 'kids-adv-train'
     });
     addDisclosure({
       id: 'kidsAdvExport', label: 'Advanced', container: '.export-card',
-      selectors: ['.hud-bar', '.stage-chips', '.export-path', '.export-files', '.kids-export-adv']
+      selectors: ['.hud-bar', '.stage-chips', '.export-path', '.export-files', '.kids-export-adv'],
+      movableSelectors: ['.export-path', '.export-files']
     });
     addDisclosure({
       id: 'kidsAdvEdit', label: 'Advanced', container: '.ed-footer',

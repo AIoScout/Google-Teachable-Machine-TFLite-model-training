@@ -156,6 +156,17 @@
 - Advanced 按钮点击后大小跳变：`.kids-disclosure` 固定 `min-width:104px` + `white-space:nowrap`；Edit 页脚 Next 和 Advanced 按钮统一 34px 高。
 - 顺带发现静态 Edit 页的 ROI 坐标是 `.ed-roi-grid`（动态版是 `.inspector-roi`），两个选择器都永久隐藏。
 
+### 2026-12-29 Advanced 按钮位置固定
+
+用户反馈：展开后 Advanced 按钮跑到第二行，收起要移动鼠标。处理：
+
+- 工具栏：高级控件移入独立的第二行容器 `#kidsToolbarRow`（`flex:0 0 100%;order:99`），按钮固定在右上角不动。收起时按逆序插回原位（正序恢复会因 nextSibling 引用还没归位而报错）。
+- Train：Advanced 移到 Photos per Class 标题行右侧（`.tr-left .tr-head`），面板内容怎么伸缩按钮都不动。
+- Export：`.export-path`/`.export-files` 展开时移到按钮下方，按钮位置不变。
+- Collect：Advanced `margin-left:auto` 固定在子标题右侧。
+- 通用机制：`addDisclosure` 支持 `movableSelectors`（展开时移到按钮后/专用行，收起逆序恢复）+ `row` 容器。
+- 验证：headless Chrome 里开关各 Advanced，按钮 getBoundingClientRect 前后完全一致，DOM 恢复正常，无报错。
+
 ### 2026-12-29 阶段 1 第三版（按用户反馈调整）
 
 - Edit 的 ROI XY 坐标（`.inspector-roi`）在儿童模式彻底隐藏，Advanced 也不恢复；Auto/Manual 切换和照片上的拖拽标定框保留。
