@@ -136,3 +136,11 @@
 - 踩坑：Koil 的 `edMountEditPage()` 会 clone 整个 #pageEdit 替换（`AIoScout_UI_Shell.html:15453` 附近），train patch 的 `bindOnce()` 也 clone 按钮，直接 addEventListener 的监听会丢。儿童层所有按钮统一走 document 级事件委托（`delegated` Map）。
 - 验证：headless Chrome 全流程重跑，各折叠展开/收起、Back to Collect、模式切换均正常，console 零报错。
 - 测试目录从 /tmp 挪到 `$TMPDIR/aioscout-kids-test`（/tmp 被系统清过一次）。
+
+### 2026-12-29 阶段 1 第三版（按用户反馈调整）
+
+- Edit 的 ROI XY 坐标（`.inspector-roi`）在儿童模式彻底隐藏，Advanced 也不恢复；Auto/Manual 切换和照片上的拖拽标定框保留。
+- Train 右侧新增 #kidsResult 结果块：未训练显示操作指引，训练中显示百分比，训练完成显示 🎉 + 大号准确率 + Test it with the camera → 按钮；整个右侧面板纵向撑满，结果居中，消除大片空白。KPI grid（accuracy/loss/size/latency）整体收进 Advanced，避免和结果块重复。数据来自全局 `window.AIoScoutTrainPatch.state`，800ms 轮询。
+- "Add / retake photos" 按钮放到 Photos per Class 列表正下方，操作靠近内容。
+- Collect 的摄像头预览区 `flex:1` 撑高，capture bar 加高到 48px；Export 的 filters 和 export 按钮收拢排列，fader 加高到 150px。
+- 验证：headless Chrome 重跑（含模拟 trained 状态的渲染），唯一报错是 headless 环境没有摄像头导致的 `/live/mjpeg` 404，与改动无关。

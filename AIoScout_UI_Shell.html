@@ -16819,8 +16819,33 @@ if (document.readyState === 'loading') {
   body.kids.kids-adv-toolbar .hw-toolbar{flex-wrap:wrap;row-gap:8px;height:auto;min-height:56px}
   body.kids #pageTrain .tr-kpi-grid{grid-template-columns:1fr}
   body.kids.kids-adv-train #pageTrain .tr-kpi-grid{grid-template-columns:repeat(2,1fr)}
-  body.kids #pageEdit .inspector-roi{display:none}
-  body.kids.kids-adv-edit #pageEdit .inspector-roi{display:block}
+  /* Edit: XY coordinates are never shown in kids mode; the draggable crop
+     box on the photo is the only ROI control kids need. */
+  body.kids #pageEdit .inspector-roi{display:none!important}
+
+  /* Train: friendly result block that fills the right panel. */
+  body.kids #pageTrain .tr-right-body{display:flex;flex-direction:column}
+  #kidsResult{display:none;margin:14px;padding:24px 20px;border:1px solid var(--hairline);background:var(--canvas-soft);text-align:center;flex:1 1 auto}
+  body.kids #kidsResult{display:flex;flex-direction:column;justify-content:center}
+  #kidsResult .kids-result-title{font-size:20px;font-weight:700;margin-bottom:12px}
+  #kidsResult .kids-result-acc{font-size:52px;font-weight:800;line-height:1.2}
+  #kidsResult .kids-result-sub{font-size:14px;color:var(--mute);margin:12px 0 18px;line-height:1.7}
+  #kidsResult .kids-nav-btn{font-size:14px;padding:12px 20px;align-self:center}
+  body.kids #pageTrain .tr-audit{gap:10px;padding:12px}
+  body.kids #pageTrain .tr-bal-row{min-height:38px;font-size:13px}
+  body.kids #pageTrain .tr-bal-track{height:10px}
+  #kidsAuditCollect{margin:10px 12px}
+
+  /* Collect: let the camera preview grow instead of leaving dead space. */
+  body.kids #pageCollect .studio-body{flex:1 1 auto;min-height:300px}
+  body.kids #pageCollect .capture-bar{min-height:48px}
+
+  /* Export: group the filters and export action, taller faders. */
+  body.kids #pagePreview .pv-right{gap:16px}
+  body.kids #pagePreview .export-card{margin-top:0}
+  body.kids #pagePreview .pv-fader-bank{gap:26px;justify-content:space-around}
+  body.kids #pagePreview .fader-track{height:150px}
+  body.kids #pagePreview .out-row{padding:6px 0}
 
   /* Roomier type + spacing for kids.  Specificity beats the original rules,
      so nothing upstream needs editing. */
@@ -16919,7 +16944,10 @@ if (document.readyState === 'loading') {
     const fader = input && input.closest('.pv-fader');
     if (fader) fader.classList.add('kids-advanced', 'kids-export-adv');
   });
-  // Loss / model size / latency are engineering numbers; accuracy stays.
+  // Loss / model size / latency are engineering numbers; the friendly result
+  // block (#kidsResult) replaces the whole KPI grid in kids mode.
+  const kpiGrid = $('.tr-kpi-grid');
+  if (kpiGrid) kpiGrid.classList.add('kids-advanced');
   ['#kpiLoss', '#kpiFlash', '#kpiLatency'].forEach((sel) => {
     const el = $(sel);
     const card = el && el.closest('.tr-kpi');
@@ -17045,7 +17073,7 @@ if (document.readyState === 'loading') {
     });
     addDisclosure({
       id: 'kidsAdvTrain', label: 'Advanced', container: '.tr-left-body', before: '.tr-run',
-      selectors: ['.tr-params', '.tr-confusion-wrap', '.tr-charts', '.tr-console', '#trainTensorShape', '#trainAuditHead', '.tr-kpi.kids-kpi-extra'],
+      selectors: ['.tr-params', '.tr-confusion-wrap', '.tr-charts', '.tr-console', '#trainTensorShape', '#trainAuditHead', '.tr-kpi-grid'],
       bodyClass: 'kids-adv-train'
     });
     addDisclosure({
@@ -17054,9 +17082,58 @@ if (document.readyState === 'loading') {
     });
     addDisclosure({
       id: 'kidsAdvEdit', label: 'Advanced', container: '.ed-footer',
-      selectors: ['.ed-readout', '.edit-pills'],
-      bodyClass: 'kids-adv-edit'
+      selectors: ['.ed-readout', '.edit-pills']
     });
+  }
+
+  /* ----- Train: result summary next to the Train button's own panel ----- */
+  const trainRightBody = $('.tr-right-body');
+  let resultBox = null;
+  if (trainRightBody) {
+    resultBox = document.createElement('div');
+    resultBox.id = 'kidsResult';
+    resultBox.innerHTML = '<div class="kids-result-title"></div><div class="kids-result-acc"></div><div class="kids-result-sub"></div>';
+    const testBtn = navButton('kidsTestModel', 'Test it with the camera →');
+    delegated.set('kidsTestModel', () => goTo('preview'));
+    resultBox.appendChild(testBtn);
+    trainRightBody.appendChild(resultBox);
+  }
+  function renderKidsResult() {
+    if (!resultBox || !isKids()) return;
+    const patch = window.AIoScoutTrainPatch && window.AIoScoutTrainPatch.state;
+    const title = resultBox.querySelector('.kids-result-title');
+    const acc = resultBox.querySelector('.kids-result-acc');
+    const sub = resultBox.querySelector('.kids-result-sub');
+    const testBtn = resultBox.querySelector('#kidsTestModel');
+    if (patch && patch.running) {
+      title.textContent = 'Training…';
+      acc.textContent = `${Math.round(Number(patch.progress) || 0)}%`;
+      sub.textContent = 'The model is learning from your photos. This can take a few minutes.';
+      testBtn.style.display = 'none';
+    } else if (patch && patch.trained) {
+      title.textContent = '🎉 Your model is ready!';
+      acc.textContent = `${(Number(patch.accuracy) || 0).toFixed(1)}%`;
+      sub.textContent = patch.dirty
+        ? 'Accuracy on photos the model did not see during training. You changed photos after this run, so train again before exporting.'
+        : 'Accuracy on photos the model did not see during training. Higher is better; below about 80% it usually helps to add more photos.';
+      testBtn.style.display = '';
+    } else {
+      title.textContent = 'No model yet';
+      acc.textContent = '—';
+      sub.textContent = 'Take photos in Collect, press Train Embedded Model on the left, then check the result here.';
+      testBtn.style.display = 'none';
+    }
+  }
+  window.setInterval(renderKidsResult, 800);
+  renderKidsResult();
+
+  // Add photos button lives directly under the class balance list.
+  const auditList = $('#trainBalance');
+  if (auditList && !$('#kidsAuditCollect')) {
+    const addBtn = navButton('kidsAuditCollect', '＋ Add / retake photos');
+    addBtn.classList.add('kids-disclosure');
+    delegated.set('kidsAuditCollect', () => goTo('collect'));
+    auditList.insertAdjacentElement('afterend', addBtn);
   }
 
   /* ----- "Not enough classes" flash gets a direct way back to Collect ----- */
