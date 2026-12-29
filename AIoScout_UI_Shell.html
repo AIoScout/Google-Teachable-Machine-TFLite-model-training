@@ -2997,10 +2997,12 @@ html[data-theme="dark"] select{
 
       <!-- Left column (5fr) -->
       <aside class="launcher-left">
-        <div class="rail-1">
+        <div class="rail-1" style="display:none !important">
+          <!-- Quit cross button removed: quit via Cmd+Q (or native menu); shell will live inside SuperProject desktop.
           <button type="button" class="subwindow-close" id="btnCloseWindow" aria-label="Quit AIoScout" data-tooltip="Quit AIoScout">
             <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg>
           </button>
+          -->
         </div>
 
         <a class="logo-panel rail-2" href="https://aioscout.io" target="_blank" rel="noopener noreferrer" aria-label="AIoScout — open official website" data-tooltip="Open Official AIoScout Website ↗">
@@ -12614,7 +12616,8 @@ html[data-theme="dark"] select{
       });
     }
 
-    $('#btnCloseWindow').addEventListener('click', quitApplication);
+    const btnCloseWindow = $('#btnCloseWindow');
+    if (btnCloseWindow) btnCloseWindow.addEventListener('click', quitApplication);
     $('#btnReopenLauncher').addEventListener('click', reopenLauncherWindow);
     $('#btnNew').addEventListener('click', showTypeSelector);
     $('#btnOpen').addEventListener('click', openOpenDialog);
