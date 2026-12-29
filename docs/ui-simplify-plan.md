@@ -192,3 +192,13 @@
 - 开关：左下角 `v2 style: ON/OFF`（存 `localStorage["aioscout.v2Skin"]`，默认开），关闭后完整还原原皮肤；与 Kids mode 独立。
 
 预览截图存放在未跟踪目录 `.preview-shots/`（v2-final-launcher、v2-final-collect、v2-03-type、v2-05-train、v2-07-edit、v2-08-export），不上传 git。
+
+### 2026-12-29 v2 扁平化调整（去掉描边/阴影/左侧色条）
+
+用户反馈不喜欢细 outline、left outline label、白底下方只露一条边的阴影，以及部分间距不齐。新增 `<style id="aioscout-v2-flat-css">` 覆盖层：
+
+- `html.v2-skin *` 全局清零 border 四边宽度、box-shadow、text-shadow、outline（含伪元素），只留键盘 focus 的背景色提示。
+- 层次全靠底色块：页面底色 `#efeef8`（lav2），卡片 `#ffffff`（圆角 20–24px），卡片内嵌块和次级按钮用 `#efeef8`，hover 用 `#d9d8ee`（lav）。选中态统一紫色实心 `#5b5ba8` + 白字。
+- segmented（Auto/Manual ROI、Raw/Processed）改浅紫轨道 + 紫色活动胶囊；badge/tag 去边框改浅紫胶囊；左侧 3px 色条列表项改圆角底色块；滑杆 thumb/fill 从橙色改紫。
+- 间距统一：Launcher 左右面板 28px 外边距 / 20px 卡片间距，Collect 20px 边距 + 20px 卡片间距 + 卡片内 20px padding；左侧导航改独立白色卡片。
+- 修掉 Edit 底部 `Apply to Class` 被挤成 "to" 两字的小条问题（flex min-width + wrap 调整），左下角调试开关避开底部文字。

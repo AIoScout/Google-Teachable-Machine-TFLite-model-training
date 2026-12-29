@@ -17654,5 +17654,269 @@ html.v2-skin #v2SkinToggle { background: #efeef8; color: #47478c; }
 })();
 </script>
 
+<style id="aioscout-v2-flat-css">
+/* v2 flat pass: background fills only — no borders, outlines, shadows,
+   or left accent bars.  Hierarchy comes from surface tints and spacing. */
+html.v2-skin *,
+html.v2-skin *::before,
+html.v2-skin *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  outline: none !important;
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  border-left-width: 0 !important;
+  border-right-width: 0 !important;
+}
+/* Keep focus accessible without a box outline: gentle background tint on focus. */
+html.v2-skin button:focus-visible { background-color: #d9d8ee; color: #1a1c1c; }
+html.v2-skin .btn-primary:focus-visible, html.v2-skin #btnNew:focus-visible { background-color: #47478c; color: #ffffff; }
+
+/* Buttons: solid fills */
+html.v2-skin .btn,
+html.v2-skin .btn-outline,
+html.v2-skin .mini-btn,
+html.v2-skin .tr-btn,
+html.v2-skin .ct-btn,
+html.v2-skin .kids-nav-btn,
+html.v2-skin .hw-tutorial,
+html.v2-skin .hw-back,
+html.v2-skin .type-back-btn {
+  background: #efeef8 !important;
+  color: #47478c !important;
+  border-radius: 12px !important;
+}
+html.v2-skin .btn:hover,
+html.v2-skin .btn-outline:hover,
+html.v2-skin .mini-btn:hover,
+html.v2-skin .tr-btn:hover,
+html.v2-skin .ct-btn:hover,
+html.v2-skin .kids-nav-btn:hover,
+html.v2-skin .hw-tutorial:hover,
+html.v2-skin .hw-back:hover,
+html.v2-skin .type-back-btn:hover {
+  background: #d9d8ee !important;
+  color: #1a1c1c !important;
+}
+html.v2-skin .btn-primary,
+html.v2-skin .subhead-add,
+html.v2-skin #pageCollect .subhead-add {
+  background: #5b5ba8 !important;
+  color: #ffffff !important;
+}
+html.v2-skin .btn-primary:hover,
+html.v2-skin .subhead-add:hover,
+html.v2-skin #pageCollect .subhead-add:hover {
+  background: #47478c !important;
+  color: #ffffff !important;
+}
+html.v2-skin button:disabled,
+html.v2-skin .btn-primary:disabled,
+html.v2-skin #btnExport:disabled {
+  background: #d9d8ee !important;
+  color: #5e5b6d !important;
+}
+
+/* Segmented toggles: lavender track, purple active pill */
+html.v2-skin .seg {
+  background: #efeef8 !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  display: inline-flex !important;
+}
+html.v2-skin .seg button,
+html.v2-skin .seg .is-active {
+  background: transparent !important;
+  color: #47478c !important;
+  border-radius: 10px !important;
+}
+html.v2-skin .seg button.is-active,
+html.v2-skin .seg button[aria-pressed="true"] {
+  background: #5b5ba8 !important;
+  color: #ffffff !important;
+}
+
+/* Inputs */
+html.v2-skin input[type="text"],
+html.v2-skin input[type="number"],
+html.v2-skin input[type="search"],
+html.v2-skin select,
+html.v2-skin .num-input,
+html.v2-skin .fader-num,
+html.v2-skin .text-input,
+html.v2-skin #pageCollect .subhead-filter input {
+  background: #efeef8 !important;
+  color: #1a1c1c !important;
+  border-radius: 10px !important;
+}
+
+/* Badges & tags: soft fill pills, no left bars */
+html.v2-skin .type-badge,
+html.v2-skin .class-prov-badge,
+html.v2-skin .ed-badges > span,
+html.v2-skin .ed-gallery-mode,
+html.v2-skin .project-state {
+  background: #efeef8 !important;
+  color: #47478c !important;
+  border-radius: 999px !important;
+  padding: 4px 10px !important;
+}
+html.v2-skin .ed-badges > span {
+  font-size: 11px !important;
+}
+html.v2-skin #wsProjectBadge {
+  background: #ffffff !important;
+  color: #1a1c1c !important;
+}
+html.v2-skin #wsProjectBadge .project-state {
+  background: #efeef8 !important;
+}
+
+/* Left-accent list items -> pill highlight */
+html.v2-skin .edit-toc-item,
+html.v2-skin .fs-side-item,
+html.v2-skin .tr-bal-row {
+  background: transparent !important;
+  border-radius: 12px !important;
+}
+html.v2-skin .edit-toc-item.is-active,
+html.v2-skin .fs-side-item.is-active {
+  background: #efeef8 !important;
+}
+html.v2-skin .tr-bal-row.is-low { background: #efeef8 !important; }
+
+/* Remove divider lines on headers & layout bars */
+html.v2-skin .hw-toolbar,
+html.v2-skin .page-nav,
+html.v2-skin .panel-head,
+html.v2-skin .tr-head,
+html.v2-skin #pageCollect .collect-subhead,
+html.v2-skin .intro-arch,
+html.v2-skin .workflow-block,
+html.v2-skin .recent-header,
+html.v2-skin .recent-cols-head,
+html.v2-skin .recent-row,
+html.v2-skin .tr-row,
+html.v2-skin .out-row {
+  border: 0 !important;
+}
+html.v2-skin .recent-cols-head,
+html.v2-skin .panel-head,
+html.v2-skin .tr-head,
+html.v2-skin .out-row { border-bottom: 0 !important; }
+html.v2-skin .recent-row { margin: 4px 12px; border-radius: 12px !important; }
+html.v2-skin .recent-row:hover { background: #efeef8 !important; }
+html.v2-skin .recent-cols-head { padding-left: 24px !important; padding-right: 24px !important; }
+
+/* Kill kids pulse ring in favor of a solid fill highlight */
+html.v2-skin .kids-pulse { animation: none !important; background: #d9d8ee !important; }
+
+/* ==========================================================================
+   Spacing rhythm (consistent outer margins, gaps, inner padding)
+   ========================================================================== */
+html.v2-skin .launcher-left { padding: 28px 24px 24px 28px !important; gap: 20px !important; background: #efeef8 !important; }
+html.v2-skin .logo-panel { background: #ffffff !important; padding: 22px 24px !important; border-radius: 24px !important; }
+html.v2-skin .intro-panel {
+  background: #ffffff !important;
+  border-radius: 24px !important;
+  padding: 28px 28px 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 22px !important;
+}
+html.v2-skin .architecture-grid { gap: 12px !important; }
+html.v2-skin .arch-cell { background: #efeef8 !important; padding: 14px 16px !important; border-radius: 14px !important; }
+html.v2-skin .workflow { gap: 10px !important; }
+html.v2-skin .flow-step { background: #efeef8 !important; padding: 6px 14px 6px 6px !important; border-radius: 999px !important; }
+html.v2-skin .intro-legal { padding-top: 0 !important; }
+
+html.v2-skin .launcher-right { background: #efeef8 !important; }
+html.v2-skin #launcherMain { background: transparent !important; padding: 28px 28px 24px !important; gap: 16px !important; }
+html.v2-skin #launcherMain .action-row { gap: 16px !important; margin-bottom: 6px; }
+html.v2-skin .square-btn { height: 128px !important; border-radius: 24px !important; }
+html.v2-skin #btnOpen { background: #ffffff !important; }
+html.v2-skin #btnOpen:hover { background: #d9d8ee !important; color: #47478c !important; }
+html.v2-skin .recent-box { background: #ffffff !important; border-radius: 24px !important; }
+
+html.v2-skin .type-back-btn { border-radius: 12px !important; }
+
+/* Workspace canvas & cards */
+html.v2-skin .workspace-view,
+html.v2-skin .page-nav,
+html.v2-skin .hw-toolbar { background: #efeef8 !important; }
+html.v2-skin .hw-toolbar { padding: 12px 20px !important; min-height: 64px; gap: 10px !important; }
+html.v2-skin .hw-group { background: #ffffff !important; border-radius: 12px !important; }
+html.v2-skin .hw-group-icon { background: transparent !important; color: #5e5b6d !important; }
+html.v2-skin .hw-select { background: transparent !important; color: #1a1c1c !important; }
+html.v2-skin .hw-source-switch { background: #ffffff !important; padding: 3px !important; border-radius: 12px !important; }
+html.v2-skin .hw-source-btn.is-active { background: #5b5ba8 !important; }
+html.v2-skin #wsProjectBadge { background: #ffffff !important; padding: 0 14px !important; border-radius: 12px !important; min-height: 38px; }
+
+html.v2-skin .page-nav { padding: 8px 0 14px !important; height: auto !important; }
+html.v2-skin .page-nav-inner { gap: 12px !important; }
+html.v2-skin .page-tab { background: #ffffff !important; border-radius: 16px !important; }
+html.v2-skin .page-tab[aria-selected="true"] { background: #5b5ba8 !important; color: #ffffff !important; }
+
+/* Collect */
+html.v2-skin #pageCollect { background: #efeef8 !important; }
+html.v2-skin #pageCollect .collect-layout { background: #efeef8 !important; padding: 4px 20px 20px !important; gap: 20px !important; }
+html.v2-skin #pageCollect .collect-left,
+html.v2-skin #pageCollect .collect-right {
+  background: #ffffff !important;
+  border-radius: 24px !important;
+  padding: 20px !important;
+}
+html.v2-skin #pageCollect .collect-left-body { padding-top: 16px !important; }
+html.v2-skin #pageCollect .class-board { gap: 14px !important; }
+html.v2-skin #pageCollect .class-card { background: #fbfbf9 !important; border-radius: 16px !important; padding: 14px 16px !important; }
+html.v2-skin #pageCollect .class-card.is-active { background: #efeef8 !important; }
+html.v2-skin #pageCollect .class-add-card { background: #efeef8 !important; border-radius: 16px !important; }
+html.v2-skin #pageCollect .rail-thumb,
+html.v2-skin #pageCollect .rail-add { background: #efeef8 !important; border-radius: 12px !important; }
+html.v2-skin #pageCollect .rail-thumb.is-active { background: #5b5ba8 !important; }
+html.v2-skin #pageCollect .studio-body { background: #fbfbf9 !important; border-radius: 18px !important; margin-top: 14px; }
+html.v2-skin #pageCollect .studio-body .feed-stage { border-radius: 12px !important; }
+html.v2-skin #pageCollect .capture-bar { background: #5b5ba8 !important; border-radius: 14px !important; margin-top: 12px; min-height: 52px !important; }
+html.v2-skin #pageCollect .next-class-arrow { background: #efeef8 !important; }
+
+/* Train & Preview harmony */
+html.v2-skin #pageTrain .tr-layout { background: #efeef8 !important; }
+html.v2-skin #pageTrain .tr-panel, html.v2-skin #pagePreview .panel { background: #ffffff !important; border-radius: 24px !important; }
+html.v2-skin #pageTrain .tr-audit, html.v2-skin #pageTrain .tr-bal-row { border-radius: 12px !important; }
+html.v2-skin #pageTrain .tr-progress-track { background: #efeef8 !important; border-radius: 999px !important; }
+html.v2-skin #pageTrain .tr-progress-fill { background: #5b5ba8 !important; }
+html.v2-skin #pagePreview .preview-layout { background: #efeef8 !important; }
+html.v2-skin #pagePreview .pv-fader { background: transparent !important; }
+html.v2-skin #pagePreview .fader-track { background: #efeef8 !important; border-radius: 999px !important; }
+html.v2-skin #pagePreview .fader-fill { background: #5b5ba8 !important; }
+html.v2-skin #pagePreview .fader-thumb { background: #5b5ba8 !important; border-radius: 999px !important; width: 28px !important; height: 10px !important; }
+html.v2-skin .toast, html.v2-skin .toast-item { background: #5b5ba8 !important; color: #ffffff !important; border-radius: 14px !important; }
+
+html.v2-skin .flow-step { flex: 0 0 auto !important; }
+html.v2-skin .flow-step .num { flex: 0 0 22px !important; margin: 0 !important; }
+html.v2-skin .flow-step .lbl { margin: 0 !important; }
+html.v2-skin .flow-arrow { margin: 0 2px !important; flex: 0 0 auto !important; }
+html.v2-skin .hw-back { width: 38px !important; height: 38px !important; }
+html.v2-skin .launcher-left, html.v2-skin #pageCollect .collect-left, html.v2-skin #pageCollect .collect-right { padding-bottom: 36px !important; }
+html.v2-skin #kidsModeToggle { background: #d9d8ee !important; color: #1a1c1c !important; bottom: 6px !important; left: 12px !important; padding: 3px 10px !important; font-size: 11px !important; }
+html.v2-skin #v2SkinToggle { background: #d9d8ee !important; color: #1a1c1c !important; bottom: 6px !important; left: 120px !important; padding: 3px 10px !important; font-size: 11px !important; }
+
+html.v2-skin #pageEdit .ed-layout { background: #efeef8 !important; padding: 4px 18px 20px !important; gap: 16px !important; border-top: 0 !important; }
+html.v2-skin #pageEdit .edit-toc { background: #ffffff !important; border-radius: 20px !important; }
+html.v2-skin #pageEdit .ed-workbench { background: transparent !important; }
+html.v2-skin #pageEdit .ed-center { background: #ffffff !important; border-radius: 20px !important; overflow: hidden !important; }
+html.v2-skin #pageEdit .edit-inspector { background: #ffffff !important; border-radius: 20px !important; padding: 16px 14px !important; }
+html.v2-skin #pageEdit .ed-footer { display: flex !important; align-items: center !important; gap: 10px !important; padding: 10px 14px !important; }
+html.v2-skin #pageEdit .ed-footer [data-edit-action="apply-class"] { flex: 1 1 auto !important; min-width: 150px !important; white-space: nowrap !important; }
+html.v2-skin #pageEdit .ed-gallery { background: #fbfbf9 !important; }
+html.v2-skin #pageEdit .inspector-card { background: #efeef8 !important; border-radius: 14px !important; }
+html.v2-skin .edit-toc-foot { margin-bottom: 20px !important; }
+
+html.v2-skin #pageEdit .ed-footer { flex-wrap: wrap !important; justify-content: flex-end !important; }
+html.v2-skin #pageEdit .ed-footer [data-edit-action="apply-class"] { flex: 1 1 110px !important; min-width: 110px !important; font-size: 12px !important; }
+html.v2-skin #pageEdit #btnEditNext.kids-wide { flex: 1 1 120px !important; min-width: 120px !important; width: auto !important; font-size: 12px !important; margin-left: 0 !important; }
+</style>
+
 </body>
 </html>
