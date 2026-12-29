@@ -180,3 +180,15 @@
 问题：Preview 默认 ROI 视图是灰度裁剪图，dark/light 调了画面不变。后端 `_preview_stage_image_b64`（`record_controller.py:2055` 附近）证实：`view_roi=1` 返回 `processed_image_b64`（裁剪灰度图），`view_roi=0` 才返回全帧阈值处理图。
 
 处理：儿童模式下，dark/light 滑杆或数字框的 input 事件自动把 ROI HUD 切到全帧阈值视图（`[data-hud="roi"]` 点成 off，同时确保 Original Color 为 off）。只在 ROI 开着的时候切一次，不会来回跳。Dark/Light 的 hover 说明里也写明了会自动切换。验证：headless Chrome 里 dispatch input，ROI `aria-pressed` 从 true 变 false 且只切换一次。真实摄像头下的画面效果待真实模型复测。
+
+### 2026-12-29 Design Guideline v2 皮肤试用
+
+按 `design-guideline/DESIGN-v2.md` 新增独立皮肤层（`<style id="aioscout-v2-skin-css">` + 末尾 script），作用在 `html.v2-skin` / `body.v2-skin` 上：
+
+- 色板换成 v2 token：paper `#fbfbf9`、lav2 `#efeef8`、lav `#d9d8ee`、purple `#5b5ba8`（hover `purple-d` `#47478c`）、`line` `#e3e2ec` ring、文字 `ink` / `mute`；`--primary` 从黑改紫，去掉所有黑底按钮/黑边框填充。
+- 字体嵌入 preview-v2.html 里的 Lil Grotesk variable woff2（约 127KB base64），离线可用；mono 标签统一改成 Lil Grotesk（数值等宽对齐需求低）。
+- 圆角：上游第 110 行有 `*{border-radius:0!important}`，v2 层用 `html.v2-skin *` 默认 `12px !important` + 更高优先级具体圆角覆盖（卡片 20–24px、按钮 14px、胶囊 999px），全出血容器显式归 0。
+- 覆盖范围：Launcher 首页（Logo 紫色 mark、lav2 intro 卡、New/Open 大卡带文字标签、Recent 白卡）、新建类型选择页、Workspace 工具栏和底部 tab、Collect 整页，并顺带统一 Train 结果卡和 Export 面板圆角与主按钮。
+- 开关：左下角 `v2 style: ON/OFF`（存 `localStorage["aioscout.v2Skin"]`，默认开），关闭后完整还原原皮肤；与 Kids mode 独立。
+
+预览截图存放在未跟踪目录 `.preview-shots/`（v2-final-launcher、v2-final-collect、v2-03-type、v2-05-train、v2-07-edit、v2-08-export），不上传 git。
