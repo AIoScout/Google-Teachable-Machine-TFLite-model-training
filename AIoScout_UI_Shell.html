@@ -16828,7 +16828,7 @@ if (document.readyState === 'loading') {
   body.kids .page-tab[data-page="edit"] + .page-arrow{display:none}
   #kidsModeToggle{position:fixed;left:10px;bottom:8px;z-index:9999;padding:4px 10px;border:1px solid var(--hairline,#999);background:var(--panel,#fff);color:var(--mute,#666);font-family:var(--mono,monospace);font-size:10px;cursor:pointer;border-radius:3px;opacity:.75}
   #kidsModeToggle:hover{opacity:1}
-  .kids-nav-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--primary,#333);background:var(--canvas,#fff);color:var(--body,#222);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;border-radius:4px}
+  .kids-nav-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--primary,#333);background:var(--canvas,#fff);color:var(--body,#222);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;border-radius:4px;white-space:nowrap}
   .kids-nav-btn:hover{background:var(--panel,#f2f2f2)}
   #btnEditNext.kids-wide{width:auto;min-width:150px;padding:0 14px;font-size:12px;font-weight:700;white-space:nowrap}
   #trainFlash .kids-nav-btn{margin-top:6px;pointer-events:auto}
@@ -16842,14 +16842,15 @@ if (document.readyState === 'loading') {
   /* Collapsible advanced sections: each disclosure toggles .kids-open on its
      static targets plus a body class for dynamically rendered content. */
   body.kids .kids-advanced.kids-open{display:var(--kids-display,block)!important}
-  .kids-disclosure{display:none;margin:6px 0;font-size:12px;font-weight:500;opacity:.85}
+  .kids-disclosure{display:none;margin:6px 0;font-size:12px;font-weight:500;opacity:.85;min-width:104px;justify-content:center;white-space:nowrap;flex:0 0 auto}
   body.kids .kids-disclosure{display:inline-flex}
-  body.kids.kids-adv-toolbar .hw-toolbar{flex-wrap:wrap;row-gap:8px;height:auto;min-height:56px}
+  body.kids.kids-adv-toolbar .hw-toolbar{flex:0 0 auto;flex-wrap:wrap;row-gap:8px;height:auto;min-height:56px;padding-top:6px;padding-bottom:6px}
   body.kids #pageTrain .tr-kpi-grid{grid-template-columns:1fr}
   body.kids.kids-adv-train #pageTrain .tr-kpi-grid{grid-template-columns:repeat(2,1fr)}
   /* Edit: XY coordinates are never shown in kids mode; the draggable crop
      box on the photo is the only ROI control kids need. */
-  body.kids #pageEdit .inspector-roi{display:none!important}
+  body.kids #pageEdit .inspector-roi,
+  body.kids #pageEdit .ed-roi-grid{display:none!important}
 
   /* Train: friendly result block that fills the right panel. */
   body.kids #pageTrain .tr-right-body{display:flex;flex-direction:column}
@@ -16874,6 +16875,9 @@ if (document.readyState === 'loading') {
   body.kids #pagePreview .pv-fader-bank{gap:26px;justify-content:space-around}
   body.kids #pagePreview .fader-track{height:150px}
   body.kids #pagePreview .out-row{padding:6px 0}
+  body.kids #pagePreview .output-rows{padding:10px 14px;display:flex;flex-direction:column;gap:10px}
+  body.kids #pageEdit .ed-footer .kids-nav-btn{min-height:34px;padding:0 12px}
+  body.kids #pageEdit .ed-footer .ed-next{min-height:34px;height:34px}
 
   /* Roomier type + spacing for kids.  Specificity beats the original rules,
      so nothing upstream needs editing. */

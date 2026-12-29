@@ -149,6 +149,13 @@
 
 窗口：`desktop_launcher.py` 的 `_on_loaded` 增加 `window.maximize()`，启动即占满桌面（原来 Launcher 固定 1040×680）。进入项目走原生全屏的逻辑不变，回首页仍恢复紧凑窗口。真实 pywebview 窗口启动、退出正常；最大化的视觉效果因无屏幕录制权限未亲眼确认，等用户看。改动在 submodule 新分支 `feat/ui-simplify`（`b4e9744`，基于 `a09f3d3`）。
 
+### 2026-12-29 布局修复（用户截图反馈）
+
+- Preview 的 Output & Verdict 类别行没有左右 padding：`.output-rows` 加 `padding:10px 14px` + 行间距。
+- 工具栏 Advanced 展开后换行内容与页面重叠：`.hw-toolbar` 原始是 `flex:0 0 56px` 定高，只改 height 没用，必须 `flex:0 0 auto`，展开时自然撑高成两行。
+- Advanced 按钮点击后大小跳变：`.kids-disclosure` 固定 `min-width:104px` + `white-space:nowrap`；Edit 页脚 Next 和 Advanced 按钮统一 34px 高。
+- 顺带发现静态 Edit 页的 ROI 坐标是 `.ed-roi-grid`（动态版是 `.inspector-roi`），两个选择器都永久隐藏。
+
 ### 2026-12-29 阶段 1 第三版（按用户反馈调整）
 
 - Edit 的 ROI XY 坐标（`.inspector-roi`）在儿童模式彻底隐藏，Advanced 也不恢复；Auto/Manual 切换和照片上的拖拽标定框保留。
