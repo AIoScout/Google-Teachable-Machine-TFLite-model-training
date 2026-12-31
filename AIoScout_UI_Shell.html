@@ -195,16 +195,10 @@ svg{display:block}
 /* ==========================================================================
    View 1 — Launcher
    ========================================================================== */
-.launcher-resize-grips{position:fixed;inset:0;z-index:110;pointer-events:none}
-.launcher-resize-grips span{position:absolute;display:block;pointer-events:auto}
-.launcher-resize-grips [data-resize-edge="n"]{top:0;left:10px;right:10px;height:7px;cursor:ns-resize}
-.launcher-resize-grips [data-resize-edge="s"]{bottom:0;left:10px;right:10px;height:7px;cursor:ns-resize}
-.launcher-resize-grips [data-resize-edge="e"]{top:10px;bottom:10px;right:0;width:7px;cursor:ew-resize}
-.launcher-resize-grips [data-resize-edge="w"]{top:10px;bottom:10px;left:0;width:7px;cursor:ew-resize}
-.launcher-resize-grips [data-resize-edge="nw"]{top:0;left:0;width:12px;height:12px;cursor:nwse-resize;z-index:1}
-.launcher-resize-grips [data-resize-edge="ne"]{top:0;right:0;width:12px;height:12px;cursor:nesw-resize;z-index:1}
-.launcher-resize-grips [data-resize-edge="sw"]{bottom:0;left:0;width:12px;height:12px;cursor:nesw-resize;z-index:1}
-.launcher-resize-grips [data-resize-edge="se"]{bottom:0;right:0;width:12px;height:12px;cursor:nwse-resize;z-index:1}
+/* The Launcher window is fixed-size (not resizable): there are no resize
+   grips.  Its top band is the drag handle — JS: canStartWindowDrag() accepts
+   any non-interactive mousedown in the top 36px; this strip makes the
+   64px→right stretch of that band hit-testable and shows the grab cursor. */
 .launcher-view{
   position:relative;
   width:100vw;
@@ -232,7 +226,7 @@ svg{display:block}
   position:relative;
   z-index:1;
 }
-.launcher-drag-strip{position:absolute;top:7px;left:64px;right:0;height:8px;z-index:40;cursor:grab;background:transparent}
+.launcher-drag-strip{position:absolute;top:0;left:64px;right:0;height:36px;z-index:40;cursor:grab;background:transparent}
 html.is-window-dragging,
 html.is-window-dragging *{cursor:grabbing!important;user-select:none!important}
 
@@ -2982,16 +2976,6 @@ html[data-theme="dark"] select{
        VIEW 1 — LAUNCHER
        ====================================================================== -->
   <main id="launcherView" class="launcher-view">
-    <div class="launcher-resize-grips" id="launcherResizeGrips" aria-hidden="true">
-      <span data-resize-edge="n"></span>
-      <span data-resize-edge="s"></span>
-      <span data-resize-edge="e"></span>
-      <span data-resize-edge="w"></span>
-      <span data-resize-edge="nw"></span>
-      <span data-resize-edge="ne"></span>
-      <span data-resize-edge="sw"></span>
-      <span data-resize-edge="se"></span>
-    </div>
     <section class="launcher" aria-label="AIoScout launcher">
       <div class="launcher-drag-strip" id="launcherDragStrip" aria-hidden="true" data-tooltip="Drag to move the window"></div>
 
@@ -3809,7 +3793,8 @@ html[data-theme="dark"] select{
       workers: 'auto',
       offline: false,
       verbosity: 'info',
-      show_hidden_files: false
+      show_hidden_files: false,
+      startPage: 'half'
     }
   };
 
@@ -4398,13 +4383,26 @@ html[data-theme="dark"] select{
     return !!(view && !view.hidden);
   }
 
+  const LAUNCHER_DRAG_BAND_PX = 36; // height of the launcher's drag-handle header rail
+
   function canStartWindowDrag(event) {
     if (!event || event.button !== 0) return false;
     // NEVER drag while the full-screen workspace is showing.
     if (!launcherWindowVisible()) return false;
+    // A full-screen Start Page fills the display — nothing to drag.
+    if (state.globalSettings.startPage === 'full') return false;
     const target = event.target instanceof Element ? event.target : null;
-    if (!target || !target.closest('#launcherDragStrip')) return false;
-    return !target.closest('select, option, button, input, label, a, [role="button"], .hw-bar, .toolbar-controls, .modal, .modal-backdrop, .fs-window, .global-settings-window');
+    if (!target) return false;
+    if (target.closest('select, option, button, input, label, a, [role="button"], .hw-bar, .toolbar-controls, .modal, .modal-backdrop, .fs-window, .global-settings-window')) return false;
+    if (target.closest('#launcherDragStrip')) return true;
+    // The launcher's header band is a drag handle too — an 8px strip alone
+    // is almost impossible to grab.  Anything non-interactive inside the
+    // top band (the empty space around the × button, the NEW/OPEN/SETTINGS
+    // label rail) starts a drag.
+    const launcher = target.closest('.launcher');
+    if (!launcher) return false;
+    const rect = launcher.getBoundingClientRect();
+    return (event.clientY - rect.top) <= LAUNCHER_DRAG_BAND_PX;
   }
 
   function cancelWindowDrag() {
@@ -4451,9 +4449,14 @@ html[data-theme="dark"] select{
   function beginWindowDrag(event) {
     if (!canStartWindowDrag(event)) return false;
     if (!callShellApi('begin_window_drag')) return false;
+    // Track the pointer in SCREEN coordinates.  clientX/Y is relative to the
+    // viewport, so as soon as `window_drag_to` moves the window the pointer's
+    // client position shifts the other way (dx = cursor - window) and the
+    // window only chases half the cursor (and oscillates).  screenX/Y is the
+    // real cursor position: it does not depend on where the window is.
     windowDragState = {
-      startX: event.clientX,
-      startY: event.clientY,
+      startX: event.screenX,
+      startY: event.screenY,
       dx: 0,
       dy: 0,
       sentX: 0,
@@ -11002,12 +11005,17 @@ html[data-theme="dark"] select{
     const gs = state.globalSettings;
     gs.appearance = document.documentElement.dataset.theme || 'system';
     gs.show_hidden_files = !!gs.show_hidden_files;
+    gs.startPage = gs.startPage === 'full' ? 'full' : 'half';
 
     const themeOptions = [
       ['system', 'Follow System'],
       ['light', 'Light Mode'],
       ['dark', 'Dark Mode']
     ].map(([value, label]) => `<option value="${value}"${gs.appearance === value ? ' selected' : ''}>${label}</option>`).join('');
+    const startPageOptions = [
+      ['half', 'Half Screen (1040 × 680)'],
+      ['full', 'Full Screen']
+    ].map(([value, label]) => `<option value="${value}"${gs.startPage === value ? ' selected' : ''}>${label}</option>`).join('');
     const recentOptions = [8, 12, 20].map((value) => `<option value="${value}"${state.recentLimit === value ? ' selected' : ''}>${value} projects</option>`).join('');
     const retentionOptions = [['5', 'Keep last 5 backups'], ['10', 'Keep last 10 backups'], ['20', 'Keep last 20 backups']]
       .map(([value, label]) => `<option value="${value}"${gs.retention === value ? ' selected' : ''}>${label}</option>`).join('');
@@ -11069,6 +11077,10 @@ html[data-theme="dark"] select{
                   <div class="settings-row" data-setting-row>
                     <div class="settings-row-copy"><b>Appearance</b><span>Follow the operating system or pin a light/dark theme.</span></div>
                     <div class="settings-control"><select class="settings-select" id="gsAppearance" aria-label="Appearance">${themeOptions}</select></div>
+                  </div>
+                  <div class="settings-row" data-setting-row>
+                    <div class="settings-row-copy"><b>Start Page</b><span>Half Screen opens the launcher as a centered 1040 × 680 window; Full Screen fills the display.</span></div>
+                    <div class="settings-control"><select class="settings-select" id="gsStartPage" aria-label="Start page size">${startPageOptions}</select></div>
                   </div>
                   <div class="settings-row" data-setting-row>
                     <div class="settings-row-copy"><b>Recent Projects Limit</b><span>Maximum number of recent .tmproj entries shown on launcher.</span></div>
@@ -11291,6 +11303,18 @@ html[data-theme="dark"] select{
       applyTheme(event.target.value);
       toast(`Appearance: ${event.target.options[event.target.selectedIndex].text}`, 'success');
     });
+    const applyStartPageWindow = () => {
+      // Persist first so the desktop host reads the new value, then re-apply
+      // the launcher window size right away while the start page is visible.
+      const apply = () => { if (launcherWindowVisible()) enterLauncherWindow(); };
+      if (backendHttp) persistGlobalSettings().then(apply).catch(apply);
+      else apply();
+    };
+    $('#gsStartPage', modal).addEventListener('change', (event) => {
+      gs.startPage = event.target.value === 'full' ? 'full' : 'half';
+      toast(`Start page: ${gs.startPage === 'full' ? 'Full Screen' : 'Half Screen'}`, 'success');
+      applyStartPageWindow();
+    });
     $('#gsRecentLimit', modal).addEventListener('change', (event) => {
       state.recentLimit = Number(event.target.value);
       renderRecent();
@@ -11341,13 +11365,14 @@ html[data-theme="dark"] select{
       Object.assign(gs, {
         appearance: 'system', autoBackup: true, retention: '5', projectsRoot: '~/Projects/AIoScout/',
         compute: 'auto', workers: 'auto', offline: false, verbosity: 'info',
-        show_hidden_files: false
+        show_hidden_files: false, startPage: 'half'
       });
       state.recentLimit = 8;
       state.confirmDestructive = true;
       applyTheme('system');
       renderRecent();
       $('#gsAppearance', modal).value = 'system';
+      $('#gsStartPage', modal).value = 'half';
       $('#gsRecentLimit', modal).value = '8';
       $('#gsConfirm', modal).checked = true;
       $('#gsAutoBackup', modal).checked = true;
@@ -11363,6 +11388,7 @@ html[data-theme="dark"] select{
       setActive('workspace');
       scroll.scrollTop = 0;
       toast('Global defaults restored.', 'success');
+      applyStartPageWindow();
     };
 
     modal.addEventListener('click', (event) => {
@@ -12538,14 +12564,16 @@ html[data-theme="dark"] select{
     // Launcher-only custom drag.  Native pywebview drag regions are NOT used:
     // a native <select> popup can swallow mouseup and leave a borderless
     // NSWindow glued to the cursor.  Every move re-checks the left button.
-    const dragStrip = $('#launcherDragStrip');
-    if (dragStrip) dragStrip.addEventListener('mousedown', beginWindowDrag, true);
+    // The whole top band of the launcher starts a drag (canStartWindowDrag),
+    // not just the 8px strip.
+    const dragSurface = $('#launcherView');
+    if (dragSurface) dragSurface.addEventListener('mousedown', beginWindowDrag, true);
     document.addEventListener('mousemove', (event) => {
       if (!windowDragState) return;
       if ((event.buttons & 1) === 0) { cancelWindowDrag(); return; }
       if (!launcherWindowVisible()) { cancelWindowDrag(); return; }
-      const dx = event.clientX - windowDragState.startX;
-      const dy = event.clientY - windowDragState.startY;
+      const dx = event.screenX - windowDragState.startX;
+      const dy = event.screenY - windowDragState.startY;
       if (dx === windowDragState.dx && dy === windowDragState.dy) return;
       windowDragState.dx = dx;
       windowDragState.dy = dy;
@@ -12562,57 +12590,15 @@ html[data-theme="dark"] select{
     ['blur', 'contextmenu'].forEach((type) => window.addEventListener(type, cancelWindowDrag, true));
     document.addEventListener('pointercancel', cancelWindowDrag, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) cancelWindowDrag(); });
-    document.addEventListener('mouseleave', cancelWindowDrag, true);
+    // `mouseleave` does not bubble, but a CAPTURE listener on document still
+    // sees it for every descendant — including the drag strip itself, which
+    // cancelled the drag on the first pointer move.  Only leaving the window
+    // (relatedTarget === null) should cancel.
+    window.addEventListener('mouseout', (event) => { if (!event.relatedTarget) cancelWindowDrag(); }, true);
     document.addEventListener('change', cancelWindowDrag, true);
     document.addEventListener('focusin', cancelWindowDrag, true);
 
-    /* Explicit Launcher resize grips.  pywebview's resizable=True does not
-       add AppKit edge handles to a borderless NSWindow, so the shell owns
-       eight 7px hit zones and drives a throttled Cocoa frame resize. */
-    const resizeGrips = $('#launcherResizeGrips');
-    if (resizeGrips) {
-      let resizeState = null;
-      let resizeRaf = 0;
-      const endResize = () => {
-        if (!resizeState) return;
-        document.removeEventListener('pointermove', resizeState.move, true);
-        document.removeEventListener('pointerup', endResize, true);
-        document.removeEventListener('pointercancel', endResize, true);
-        if (resizeRaf) { cancelAnimationFrame(resizeRaf); resizeRaf = 0; }
-        resizeState = null;
-      };
-      resizeGrips.addEventListener('pointerdown', (event) => {
-        const grip = event.target.closest('[data-resize-edge]');
-        if (!grip || !launcherWindowVisible()) return;
-        const api = window.pywebview && window.pywebview.api;
-        if (!api || typeof api.begin_window_resize !== 'function') return;
-        event.preventDefault();
-        const move = (ev) => {
-          if (!resizeState) return;
-          if (!launcherWindowVisible()) { endResize(); return; }
-          resizeState.dx = ev.clientX - resizeState.startX;
-          resizeState.dy = ev.clientY - resizeState.startY;
-          if (resizeRaf) return;
-          resizeRaf = window.requestAnimationFrame(() => {
-            resizeRaf = 0;
-            if (!resizeState || typeof api.window_resize_to !== 'function') return;
-            try { api.window_resize_to(resizeState.dx, resizeState.dy); } catch (error) { /* noop */ }
-          });
-        };
-        resizeState = {
-          edge: grip.dataset.resizeEdge,
-          startX: event.clientX,
-          startY: event.clientY,
-          dx: 0,
-          dy: 0,
-          move
-        };
-        try { api.begin_window_resize(resizeState.edge); } catch (error) { /* noop */ }
-        document.addEventListener('pointermove', move, true);
-        document.addEventListener('pointerup', endResize, true);
-        document.addEventListener('pointercancel', endResize, true);
-      });
-    }
+    // The Launcher window is fixed-size (not resizable): no resize grips.
 
     $('#btnCloseWindow').addEventListener('click', quitApplication);
     $('#btnReopenLauncher').addEventListener('click', reopenLauncherWindow);
