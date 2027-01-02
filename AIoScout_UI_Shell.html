@@ -4375,6 +4375,104 @@ html[data-theme="dark"] select{
   function enterWorkspaceWindow() { return requestWindowMode('workspace'); }
   function enterLauncherWindow() { return requestWindowMode('launcher'); }
 
+<<<<<<< Updated upstream
+=======
+  /* ---- Fullscreen routing -------------------------------------------------
+     Inside the desktop app the HOST owns the window, so a DOM
+     `requestFullscreen()` would spawn a second chromeless WebKit
+     video-fullscreen surface that fights the native Cocoa NSWindow
+     fullscreen: two stacked windows and a missing 3-dot titlebar.  Every
+     fullscreen / half-screen / workspace / launcher transition therefore
+     goes through the backend —
+       · pywebview bridge → api.toggle_fullscreen /
+         api.enter_workspace_window / api.enter_launcher_window
+       · browser host     → POST /window/mode
+     `document.requestFullscreen()` stays ONLY as the offline fallback for a
+     standalone open of this file (Chrome/Safari, no Python).  Fullscreen
+     state is read from the backend response / persisted `startPage`, never
+     from `document.fullscreenElement`, while a host drives the window. */
+  function nativeWindowHost() {
+    return !!(window.pywebview && window.pywebview.api) || backendHttp;
+  }
+
+  function domFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function toggleDomFullscreen() {
+    // Offline fallback only — unreachable while a host owns the window.
+    if (nativeWindowHost()) return false;
+    const root = document.documentElement;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    try {
+      if (domFullscreenElement()) {
+        if (exit) exit.call(document);
+        return true;
+      }
+      if (request) {
+        const pending = request.call(root);
+        if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+        return true;
+      }
+    } catch (error) { /* unsupported */ }
+    return false;
+  }
+
+  function toggleFullscreen() {
+    if (nativeWindowHost()) {
+      // Hosted: bridge first, HTTP host next — the DOM is never used here.
+      const bridged = callShellApi('toggle_fullscreen');
+      if (bridged == null) {
+        // The pywebview bridge may not be injected yet on a very fast open.
+        window.addEventListener('pywebviewready', () => { callShellApi('toggle_fullscreen'); }, { once: true });
+      }
+      return bridged;
+    }
+    return toggleDomFullscreen();
+  }
+
+  /* Belt-and-braces: if anything (a <video> control, a future edit) still
+     enters DOM fullscreen while a host owns the window, leave it immediately
+     so the native window remains the only fullscreen surface. */
+  const guardDomFullscreen = () => {
+    if (!nativeWindowHost() || !domFullscreenElement()) return;
+    try {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document);
+    } catch (error) { /* noop */ }
+  };
+  document.addEventListener('fullscreenchange', guardDomFullscreen);
+  document.addEventListener('webkitfullscreenchange', guardDomFullscreen);
+
+  /* Keep the launcher rail toggle's pressed state honest after a settings hydrate. */
+  function syncLauncherFullscreenButton() {
+    const button = $('#btnLauncherFullscreen');
+    if (button) button.setAttribute('aria-pressed', state.globalSettings.startPage === 'full' ? 'true' : 'false');
+  }
+
+  /* Launcher rail toggle: flips the persisted start-page size and re-applies
+     the window geometry immediately — Half Screen (1040 × 680) ⇄ Full Screen. */
+  function toggleLauncherFullScreen() {
+    const settings = state.globalSettings;
+    const next = settings.startPage === 'full' ? 'half' : 'full';
+    settings.startPage = next;
+    syncLauncherFullscreenButton();
+    const gsSelect = $('#gsStartPage');
+    if (gsSelect) gsSelect.value = next;
+    const apply = () => {
+      const applied = enterLauncherWindow();
+      // Standalone shell (no bridge, no HTTP host): `applied` is null, so fall
+      // back to the DOM fullscreen toggle — the backend path is preferred
+      // whenever a host owns the window.  The control is never inert.
+      if (applied == null) toggleFullscreen();
+    };
+    if (backendHttp) persistGlobalSettings().then(apply).catch(apply);
+    else apply();
+    toast(`Launcher window: ${next === 'full' ? 'Full Screen' : 'Half Screen (1040 × 680)'}`, 'success');
+  }
+
+>>>>>>> Stashed changes
   let windowDragState = null;
   const WINDOW_DRAG_MIN_MS = 60; // strictly below 20 bridge calls/sec
 
@@ -12515,7 +12613,7 @@ html[data-theme="dark"] select{
       case 'close-project': goHome(); break;
       case 'toggle-theme': toggleThemeMode(); break;
       case 'toggle-fullscreen':
-        callShellApi('toggle_fullscreen');
+        toggleFullscreen();
         break;
       case 'inspect-class': {
         const cls = activeClass();
