@@ -1421,6 +1421,7 @@ static void inference_task(void *arg) {
   static bool s_capgray_banner = false;
   static bool s_infergray_banner = false;
   static bool s_extrgb_ready   = false;
+  static bool s_extgray_ready  = false;
   static bool s_extrgb_banner  = false;
   static bool s_extgray_banner = false;
 
@@ -1448,6 +1449,7 @@ static void inference_task(void *arg) {
       s_capgray_banner = false;
       s_infergray_banner = false;
       s_extrgb_ready   = false;
+      s_extgray_ready  = false;
       s_extrgb_banner  = false;
       s_extgray_banner = false;
       s_last_mode = mode;
@@ -1603,6 +1605,16 @@ static void inference_task(void *arg) {
     // Extended mode kExtCaptureGray — same as above, raw GRAY8 + metadata.
     // ─────────────────────────────────────────────────────────
     if (mode == OpMode::kExtCaptureGray) {
+      if (!s_extgray_ready) {
+        // Begin-once guard: see kCaptureRgb above.
+        s_extgray_ready = ImageProviderEnsureCamera();
+        if (!s_extgray_ready) {
+          Serial.println("CAPTURE_GRAY/extended: CameraBegin failed");
+          Serial.flush();
+          vTaskDelay(pdMS_TO_TICKS(500));
+          continue;
+        }
+      }
       if (!s_extgray_banner) {
         Serial.printf("CAPTURE_GRAY/extended: stream sync=AA 55 AB + kind/fid/w/h + GRAY8 (raw) + xor8\r\n");
         Serial.flush();

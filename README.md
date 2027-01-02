@@ -377,6 +377,15 @@ Otsu (integer) → vertical-projection split/segment → 28×28 canvas
 The host's `SerialFrameReader` must use the same **Image Size** configured in
 `⚙ Settings` (e.g. 160×160).
 
+**Debug serial (USB CDC, 921600 baud):** all three P4 sketches accept ASCII
+line commands (`help`, `ping`, `get/set mask`, `get/set ood`, `get/set mode`,
+`mode …`) plus the sync-framed `AA 55 CC` binary commands.  The ASCII line
+parser keeps only printable bytes (`0x20`–`0x7E`); any other byte resets the
+partial line, so line noise when a host opens the port cannot wedge the
+parser.  Every capture mode (`rgb` / `gray` / `ext_rgb` / `ext_gray`) begins
+the camera on first use (`ImageProviderEnsureCamera()` begin-once guard), so
+`mode gray` works right after boot before any inference frame has run.
+
 ---
 
 ## 7. Export files
