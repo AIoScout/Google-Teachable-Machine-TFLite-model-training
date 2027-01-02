@@ -1,0 +1,7 @@
+*.tflite
+*.tflite
+*.tmproj
+tm_model_data.cpp
+*.tflite
+model_settings.h
+model_settings.cpp
