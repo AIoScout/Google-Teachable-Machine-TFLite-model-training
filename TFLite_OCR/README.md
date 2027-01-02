@@ -314,6 +314,13 @@ per frame and pass the same pointer to both the OCR branch and the
 `kInferGray` capture stream — they want the same buffer, and a second call
 would return the same pointer anyway.
 
+Every capture mode (`mode rgb` / `mode gray` / `mode ext_rgb` / `mode ext_gray`)
+begins the camera on first use (`ImageProviderEnsureCamera()` begin-once guard),
+so a capture command sent right after boot works before the inference path has
+ever run.  The ASCII command parser accepts only printable bytes
+(`0x20`–`0x7E`); any other byte resets the partial line, so line noise when a
+host opens the port cannot wedge the parser.
+
 Use `ocr_preprocess_rgb()` only if the training captures came from the **RGB**
 stream; then both sides run the same integer BT.601 expression and the library's
 float32 gray is bypassed. Mixing the two (train on library gray, infer on

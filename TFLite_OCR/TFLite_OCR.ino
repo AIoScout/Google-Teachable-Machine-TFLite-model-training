@@ -977,6 +977,11 @@ static void debug_serial_task(void *arg) {
           }
           continue;
         }
+        // Tolerate leading garbage when a host opens the port: only
+        // printable ASCII belongs on a command line; any other byte
+        // restarts the line so a stale partial line can never wedge the
+        // parser.  (The host also sends a leading '\n' before its command.)
+        if (b < 0x20 || b > 0x7E) { ascii_len = 0; continue; }
         if (ascii_len < (uint8_t)(sizeof(ascii_buf)-1)) {
           ascii_buf[ascii_len++] = (char)b;
         }
@@ -1412,9 +1417,11 @@ static void inference_task(void *arg) {
   // between INFERENCE and a CAPTURE mode, or across CAPTURE_A ↔ CAPTURE_B.
   static bool s_caprgb_ready   = false;
   static bool s_caprgb_banner  = false;
+  static bool s_capgray_ready  = false;
   static bool s_capgray_banner = false;
   static bool s_infergray_banner = false;
   static bool s_extrgb_ready   = false;
+  static bool s_extgray_ready  = false;
   static bool s_extrgb_banner  = false;
   static bool s_extgray_banner = false;
 
@@ -1438,9 +1445,11 @@ static void inference_task(void *arg) {
       // camera re-initialises + banner prints correctly every time.
       s_caprgb_ready   = false;
       s_caprgb_banner  = false;
+      s_capgray_ready  = false;
       s_capgray_banner = false;
       s_infergray_banner = false;
       s_extrgb_ready   = false;
+      s_extgray_ready  = false;
       s_extrgb_banner  = false;
       s_extgray_banner = false;
       s_last_mode = mode;
@@ -1503,6 +1512,19 @@ static void inference_task(void *arg) {
     // runs the full crop+stretch pipeline exactly like training.
     // ─────────────────────────────────────────────────────────
     if (mode == OpMode::kCaptureGray) {
+      if (!s_capgray_ready) {
+        // Begin-once guard: see kCaptureRgb above — a "mode gray" sent right
+        // after boot can arrive before the inference path ever ensured the
+        // camera, so this mode must begin it too (CameraUpdate() alone
+        // never starts the sensor).
+        s_capgray_ready = ImageProviderEnsureCamera();
+        if (!s_capgray_ready) {
+          Serial.println("CAPTURE_GRAY/plain: CameraBegin failed");
+          Serial.flush();
+          vTaskDelay(pdMS_TO_TICKS(500));
+          continue;
+        }
+      }
       if (!s_capgray_banner) {
         Serial.printf("CAPTURE_GRAY/plain: stream sync=AA 55 AA + %dx%dx1 GRAY8 (raw library gray, uncropped)\r\n",
                       g_frame_side, g_frame_side);
@@ -1583,6 +1605,16 @@ static void inference_task(void *arg) {
     // Extended mode kExtCaptureGray — same as above, raw GRAY8 + metadata.
     // ─────────────────────────────────────────────────────────
     if (mode == OpMode::kExtCaptureGray) {
+      if (!s_extgray_ready) {
+        // Begin-once guard: see kCaptureRgb above.
+        s_extgray_ready = ImageProviderEnsureCamera();
+        if (!s_extgray_ready) {
+          Serial.println("CAPTURE_GRAY/extended: CameraBegin failed");
+          Serial.flush();
+          vTaskDelay(pdMS_TO_TICKS(500));
+          continue;
+        }
+      }
       if (!s_extgray_banner) {
         Serial.printf("CAPTURE_GRAY/extended: stream sync=AA 55 AB + kind/fid/w/h + GRAY8 (raw) + xor8\r\n");
         Serial.flush();

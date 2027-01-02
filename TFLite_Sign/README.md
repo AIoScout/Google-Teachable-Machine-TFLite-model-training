@@ -170,6 +170,13 @@ AItraining's live worker box-averages it 160→96 with the same integer
 the 96×96 buffer the desktop Preview slices is exactly the device's slicer
 input.
 
+Every capture mode (`mode rgb` / `mode gray` / `mode ext_rgb` / `mode ext_gray`)
+begins the camera on first use (`ImageProviderEnsureCamera()` begin-once guard),
+so a capture command sent right after boot works before the inference path has
+ever run.  The ASCII command parser accepts only printable bytes
+(`0x20`–`0x7E`); any other byte resets the partial line, so line noise when a
+host opens the port cannot wedge the parser.
+
 The frame verdict is:
 
 | Verdict | Condition |
